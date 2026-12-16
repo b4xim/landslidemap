@@ -133,7 +133,8 @@
 }
 
 .admin-dark main .bg-\[\#f5f7fc\],
-.admin-dark main .bg-\[\#f7f6f2\] {
+.admin-dark main .bg-\[\#f7f6f2\],
+.admin-dark main .bg-\[\#edf1fc\] {
   background-color: #101b38 !important;
   color: #e2e8f0 !important;
 }
