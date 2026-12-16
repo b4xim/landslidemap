@@ -299,18 +299,19 @@ export function MapViewer({
               )}
             </div>
 
-            {/* Mobile Inspector Trigger */}
+            {/* Mobile Upload KML Trigger (swapped with Inspector) */}
             <button
               type="button"
-              onClick={() => setMobilePanelOpen((o) => !o)}
-              className="relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/[0.12] lg:hidden"
-              title="Zone inspector & legend"
+              onClick={() => userKmlInputRef.current?.click()}
+              title="Overlay your own .kml file (max 10 MB, browser-only)"
+              className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold backdrop-blur-md transition-colors lg:hidden ${
+                userKmlOverlay
+                  ? "border-sky-400/50 bg-sky-500/20 text-sky-100"
+                  : "border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]"
+              }`}
             >
-              <SlidersHorizontal className="h-4 w-4 text-[#93c5fd]" />
-              <span>Inspector</span>
-              {selectedPolygon && (
-                <span className="h-2 w-2 rounded-full bg-[#60a5fa] shadow-[0_0_8px_#60a5fa]" />
-              )}
+              <Upload className="h-4 w-4 text-[#93c5fd]" />
+              <span>Upload</span>
             </button>
           </div>
 
@@ -373,11 +374,12 @@ export function MapViewer({
                 onChange={handleUserKmlFileChange}
                 className="hidden"
               />
+              {/* Desktop Upload KML Button */}
               <button
                 type="button"
                 onClick={() => userKmlInputRef.current?.click()}
                 title="Overlay your own .kml file (max 10 MB, browser-only)"
-                className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium backdrop-blur-md transition-colors ${
+                className={`hidden h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium backdrop-blur-md transition-colors lg:inline-flex ${
                   userKmlOverlay
                     ? "border-sky-400/50 bg-sky-500/20 text-sky-100"
                     : "border-white/15 bg-white/[0.06] text-white hover:border-[#60a5fa]/50 hover:bg-white/[0.12]"
@@ -385,6 +387,20 @@ export function MapViewer({
               >
                 <Upload className="h-4 w-4 text-[#93c5fd]" />
                 <span className="hidden xl:inline">Upload KML</span>
+              </button>
+
+              {/* Mobile Inspector Trigger (swapped with Upload KML) */}
+              <button
+                type="button"
+                onClick={() => setMobilePanelOpen((o) => !o)}
+                className="relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/[0.12] lg:hidden"
+                title="Zone inspector & legend"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-[#93c5fd]" />
+                <span className="hidden sm:inline">Inspector</span>
+                {selectedPolygon && (
+                  <span className="h-2 w-2 rounded-full bg-[#60a5fa] shadow-[0_0_8px_#60a5fa]" />
+                )}
               </button>
 
               <button

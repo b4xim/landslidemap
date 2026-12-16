@@ -19,8 +19,9 @@ backups/
 *.kml
 *.kmz
 
-# Raw design source assets (cropped assets live in public/images/ & src/app/)
+# Raw design source assets & internal docs
 LOGO/
+/docs/
 
 # Logs & OS files
 *.log

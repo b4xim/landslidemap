@@ -37,9 +37,15 @@ function LoginForm() {
         return;
       }
 
+      const isAdminHost =
+        typeof window !== "undefined" &&
+        window.location.hostname.toLowerCase().startsWith("admin.");
+      const isAdminUser =
+        data.user?.roleCode === "ADMIN" || data.user?.roleCode === "SUPER_ADMIN";
+
       if (nextParam && nextParam.startsWith("/")) {
         router.push(nextParam);
-      } else if (data.user?.roleCode === "ADMIN" || data.user?.roleCode === "SUPER_ADMIN") {
+      } else if (isAdminHost && isAdminUser) {
         router.push("/admin");
       } else {
         router.push("/map");

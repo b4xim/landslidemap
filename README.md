@@ -21,9 +21,3 @@ Subscription-based GIS web platform providing interactive, district-wise landsli
    ```bash
    npm run dev
    ```
-
-## Docs
-- [VPS Deployment](docs/VPS_DEPLOYMENT.md)
-- [Razorpay Setup](docs/RAZORPAY_SETUP.md)
-- [Backup & Restore](docs/BACKUP_AND_RESTORE.md)
-- [Testing](docs/TESTING.md)

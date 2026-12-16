@@ -1,5 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  themeColor: "#07112e",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -17,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased text-[#141c24] bg-[#f7f6f2]">{children}</body>
+      <body className="font-sans antialiased text-[#141c24] bg-[#050914]">{children}</body>
     </html>
   );
 }

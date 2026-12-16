@@ -44,23 +44,23 @@ export function PublicHeaderClient({
 
   const barClass = isOverlay
     ? scrolled
-      ? "mx-auto max-w-7xl rounded-2xl border border-white/15 bg-[#060c1f]/75 px-5 shadow-[0_14px_40px_rgba(3,7,18,0.45)] backdrop-blur-2xl transition-all duration-300"
+      ? "mx-auto max-w-7xl rounded-2xl border border-white/15 bg-[#060c1f]/75 px-3.5 sm:px-5 shadow-[0_14px_40px_rgba(3,7,18,0.45)] backdrop-blur-2xl transition-all duration-300"
       : "mx-auto max-w-7xl border-b border-white/[0.08] bg-transparent px-4 sm:px-6 lg:px-8 transition-all duration-300"
     : "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
 
   return (
     <header className={wrapperClass}>
       <div className={barClass}>
-        <div className="flex h-16 items-center justify-between gap-6">
+        <div className="flex h-16 items-center justify-between gap-2 sm:gap-6">
           {/* Brand Logo */}
-          <Link href="/" className="group flex shrink-0 items-center text-white">
+          <Link href="/" className="group flex min-w-0 shrink items-center text-white">
             <Image
               src="/images/logo-header-white.png"
               alt={siteName}
               width={186}
               height={31}
               priority
-              className="h-7 w-auto object-contain transition-opacity group-hover:opacity-90 sm:h-[30px]"
+              className="h-5 w-auto object-contain transition-opacity group-hover:opacity-90 sm:h-7"
             />
           </Link>
 
@@ -86,7 +86,7 @@ export function PublicHeaderClient({
           </nav>
 
           {/* Right Action Cluster */}
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <span className="hidden h-4 w-px bg-white/15 md:inline-block" />
 
             {isLoggedIn ? (
@@ -95,10 +95,10 @@ export function PublicHeaderClient({
                   <SignOutButton className="hidden whitespace-nowrap text-[13px] font-medium text-white/65 transition-colors hover:text-white sm:inline-block" />
                   <Link
                     href="/account"
-                    className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/95 px-4.5 py-1.5 text-[13px] font-semibold text-[#060b19] shadow-[0_0_24px_rgba(96,165,250,0.28)] transition-all hover:bg-white"
+                    className="group inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/25 bg-white/95 px-3 py-1 text-xs font-semibold text-[#060b19] shadow-[0_0_24px_rgba(96,165,250,0.28)] transition-all hover:bg-white sm:gap-1.5 sm:px-4.5 sm:py-1.5 sm:text-[13px]"
                   >
                     Account
-                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-3.5 sm:w-3.5" />
                   </Link>
                 </>
               ) : (
@@ -112,10 +112,10 @@ export function PublicHeaderClient({
                   <SignOutButton className="hidden whitespace-nowrap text-[13px] font-medium text-white/55 transition-colors hover:text-white sm:inline-block" />
                   <Link
                     href="/map"
-                    className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/95 px-4.5 py-1.5 text-[13px] font-semibold text-[#060b19] shadow-[0_0_24px_rgba(96,165,250,0.28)] transition-all hover:bg-white"
+                    className="group inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/25 bg-white/95 px-3 py-1 text-xs font-semibold text-[#060b19] shadow-[0_0_24px_rgba(96,165,250,0.28)] transition-all hover:bg-white sm:gap-1.5 sm:px-4.5 sm:py-1.5 sm:text-[13px]"
                   >
                     Open Map
-                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-3.5 sm:w-3.5" />
                   </Link>
                 </>
               )
@@ -129,10 +129,10 @@ export function PublicHeaderClient({
                 </Link>
                 <Link
                   href="/register"
-                  className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/95 px-4.5 py-1.5 text-[13px] font-semibold text-[#060b19] shadow-[0_0_24px_rgba(96,165,250,0.28)] transition-all hover:bg-white"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/25 bg-white/95 px-3 py-1 text-xs font-semibold text-[#060b19] shadow-[0_0_24px_rgba(96,165,250,0.28)] transition-all hover:bg-white sm:gap-1.5 sm:px-4.5 sm:py-1.5 sm:text-[13px]"
                 >
                   Get Access
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-3.5 sm:w-3.5" />
                 </Link>
               </>
             )}

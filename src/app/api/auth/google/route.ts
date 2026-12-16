@@ -1,10 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { generateRandomToken } from "@/lib/crypto";
 import { isSecureCookieContext, OAUTH_STATE_COOKIE_NAME } from "@/services/auth";
 import { getSystemSettings } from "@/services/settings";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const env = getEnv();
   const settings = await getSystemSettings();
 
@@ -23,9 +23,23 @@ export async function GET() {
   googleUrl.searchParams.set("state", state);
   googleUrl.searchParams.set("prompt", "select_account");
 
+  const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+  const host = rawHost.split(":")[0].trim().toLowerCase();
+  const startedFromAdmin =
+    host.startsWith("admin.") ||
+    (Boolean(env.ADMIN_SUBDOMAIN_HOST) && host === env.ADMIN_SUBDOMAIN_HOST.toLowerCase());
+
   const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
   const res = NextResponse.redirect(googleUrl.toString());
   res.cookies.set(OAUTH_STATE_COOKIE_NAME, state, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isSecureCookieContext(),
+    path: "/",
+    maxAge: 600,
+    ...(domain ? { domain } : {}),
+  });
+  res.cookies.set("lm_oauth_target", startedFromAdmin ? "admin" : "map", {
     httpOnly: true,
     sameSite: "lax",
     secure: isSecureCookieContext(),

@@ -154,17 +154,26 @@ export async function GET(req: NextRequest) {
       userAgent: req.headers.get("user-agent"),
     });
 
+    const oauthTarget = cookieStore.get("lm_oauth_target")?.value;
     const isAdminUser =
       user.roleCode === RoleName.ADMIN || user.roleCode === RoleName.SUPER_ADMIN;
     const protocol = env.APP_URL.startsWith("https://") ? "https" : "http";
     const destinationUrl =
-      isAdminUser && env.ADMIN_SUBDOMAIN_HOST
+      oauthTarget === "admin" && isAdminUser && env.ADMIN_SUBDOMAIN_HOST
         ? new URL("/", `${protocol}://${env.ADMIN_SUBDOMAIN_HOST}`)
-        : new URL(isAdminUser ? "/admin" : "/map", env.APP_URL);
+        : new URL(oauthTarget === "admin" && isAdminUser ? "/admin" : "/map", env.APP_URL);
 
     const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
     const res = NextResponse.redirect(destinationUrl);
     res.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isSecureCookieContext(),
+      path: "/",
+      maxAge: 0,
+      ...(domain ? { domain } : {}),
+    });
+    res.cookies.set("lm_oauth_target", "", {
       httpOnly: true,
       sameSite: "lax",
       secure: isSecureCookieContext(),
