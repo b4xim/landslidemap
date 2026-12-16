@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Image from "next/image";
 import { ShieldAlert } from "lucide-react";
 import { isMaintenanceModeEnabled } from "@/services/settings";
@@ -35,15 +34,8 @@ export default async function MaintenancePage() {
         </div>
 
         <p className="mt-5 text-xs leading-relaxed text-white/65">
-          Public browsing and subscriber map services are temporarily paused while system maintenance is underway.
+          Public browsing and subscriber map services are temporarily paused while system maintenance is underway. Please check back shortly.
         </p>
-
-        <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/60">
-          <span>Administrators retain access via the admin portal.</span>
-          <Link href="/login" className="font-semibold text-[#93c5fd] hover:text-white">
-            Admin Sign In →
-          </Link>
-        </div>
       </div>
     </main>
   );

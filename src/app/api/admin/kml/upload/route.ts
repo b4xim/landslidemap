@@ -7,6 +7,13 @@ import { createMapVersionFromKml } from "@/services/kml-pipeline";
 
 export async function POST(req: NextRequest) {
   try {
+    const adminHost = (process.env.ADMIN_SUBDOMAIN_HOST || "").trim().toLowerCase();
+    const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+    const host = rawHost.split(":")[0].trim().toLowerCase();
+    if (adminHost && host !== adminHost) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
     if (!assertSameOrigin(req)) {
       return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
     }

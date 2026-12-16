@@ -47,11 +47,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/admin", req.url));
   }
 
-  // If ADMIN_SUBDOMAIN_HOST is configured (production), keep /admin off the main public domain
+  // If ADMIN_SUBDOMAIN_HOST is configured (production), /admin and /api/admin are unreachable on the main domain
   if (adminHost && host !== adminHost) {
     if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-      const protocol = req.headers.get("x-forwarded-proto") || "https";
-      return NextResponse.redirect(new URL(`${protocol}://${adminHost}${pathname}${search}`));
+      return NextResponse.rewrite(new URL("/_not-found", req.url), { status: 404 });
     }
     if (pathname.startsWith("/api/admin/")) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -62,5 +61,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|api/admin/kml/upload|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

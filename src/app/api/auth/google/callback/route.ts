@@ -154,13 +154,16 @@ export async function GET(req: NextRequest) {
       userAgent: req.headers.get("user-agent"),
     });
 
-    const redirectPath =
-      user.roleCode === RoleName.ADMIN || user.roleCode === RoleName.SUPER_ADMIN
-        ? "/admin"
-        : "/map";
+    const isAdminUser =
+      user.roleCode === RoleName.ADMIN || user.roleCode === RoleName.SUPER_ADMIN;
+    const protocol = env.APP_URL.startsWith("https://") ? "https" : "http";
+    const destinationUrl =
+      isAdminUser && env.ADMIN_SUBDOMAIN_HOST
+        ? new URL("/", `${protocol}://${env.ADMIN_SUBDOMAIN_HOST}`)
+        : new URL(isAdminUser ? "/admin" : "/map", env.APP_URL);
 
     const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
-    const res = NextResponse.redirect(new URL(redirectPath, env.APP_URL));
+    const res = NextResponse.redirect(destinationUrl);
     res.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
       httpOnly: true,
       sameSite: "lax",
