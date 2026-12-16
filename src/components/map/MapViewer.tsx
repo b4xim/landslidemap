@@ -205,36 +205,45 @@ export function MapViewer({
     lat: number,
     lng: number
   ): Promise<DistrictSummary | null> {
-    if (typeof window !== "undefined" && window.google?.maps?.Geocoder) {
+    if (typeof window !== "undefined" && window.google?.maps) {
       try {
-        const geocoder = new window.google.maps.Geocoder();
-        const response = await geocoder.geocode({ location: { lat, lng } });
-        const results = response.results || [];
-        if (results.length > 0) {
-          const isInKerala = results.some((r) =>
-            r.address_components?.some(
-              (c) =>
-                c.types.includes("administrative_area_level_1") &&
-                c.long_name.toLowerCase() === "kerala"
-            )
-          );
-          if (!isInKerala) {
-            return null;
-          }
+        let GeocoderCtor = window.google.maps.Geocoder;
+        if (!GeocoderCtor && typeof window.google.maps.importLibrary === "function") {
+          const geocodingLib = (await window.google.maps.importLibrary(
+            "geocoding"
+          )) as google.maps.GeocodingLibrary;
+          GeocoderCtor = geocodingLib.Geocoder;
+        }
+        if (GeocoderCtor) {
+          const geocoder = new GeocoderCtor();
+          const response = await geocoder.geocode({ location: { lat, lng } });
+          const results = response.results || [];
+          if (results.length > 0) {
+            const isInKerala = results.some((r) =>
+              r.address_components?.some(
+                (c) =>
+                  c.types.includes("administrative_area_level_1") &&
+                  c.long_name.toLowerCase() === "kerala"
+              )
+            );
+            if (!isInKerala) {
+              return null;
+            }
 
-          const priorityTypes = [
-            "administrative_area_level_2",
-            "administrative_area_level_3",
-            "locality",
-          ];
-          for (const type of priorityTypes) {
-            for (const res of results) {
-              const comp = res.address_components?.find((c) => c.types.includes(type));
-              if (comp) {
-                const matched =
-                  matchKeralaDistrictByName(comp.long_name, initialDistricts) ||
-                  matchKeralaDistrictByName(comp.short_name, initialDistricts);
-                if (matched) return matched;
+            const priorityTypes = [
+              "administrative_area_level_2",
+              "administrative_area_level_3",
+              "locality",
+            ];
+            for (const type of priorityTypes) {
+              for (const res of results) {
+                const comp = res.address_components?.find((c) => c.types.includes(type));
+                if (comp) {
+                  const matched =
+                    matchKeralaDistrictByName(comp.long_name, initialDistricts) ||
+                    matchKeralaDistrictByName(comp.short_name, initialDistricts);
+                  if (matched) return matched;
+                }
               }
             }
           }
@@ -552,8 +561,8 @@ export function MapViewer({
         )}
 
         {/* 3. Main Workspace: Map Canvas + Atmospheric Midnight Inspector */}
-        <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          <div className="relative h-[62dvh] min-h-[400px] flex-1 bg-[#060b19] sm:h-[68dvh] lg:h-auto">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <div className="relative h-[62dvh] min-h-[380px] flex-1 bg-[#060b19] sm:h-[68dvh] lg:h-auto">
             <GoogleMapsAdapter
               dataset={dataset}
               selectedDistrict={currentDistrictSummary ?? null}
@@ -574,8 +583,8 @@ export function MapViewer({
 
             {/* Floating Google-Maps-Style Measure Readout Pill */}
             {measureActive && (
-              <div className="absolute left-3 right-3 top-3 z-20 flex justify-center sm:left-auto sm:right-auto sm:left-1/2 sm:-translate-x-1/2">
-                <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-sky-400/40 bg-[#071029]/92 px-3.5 py-2 text-xs text-white shadow-[0_14px_40px_rgba(3,7,18,0.6)] backdrop-blur-xl">
+              <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center">
+                <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl border border-sky-400/40 bg-[#071029]/92 px-3.5 py-2 text-xs text-white shadow-[0_14px_40px_rgba(3,7,18,0.6)] backdrop-blur-xl">
                   <div className="flex items-center gap-2">
                     <Ruler className="h-3.5 w-3.5 shrink-0 text-sky-300" />
                     {measurePoints.length === 0 ? (
@@ -756,6 +765,41 @@ export function MapViewer({
                   </div>
                 )}
               </div>
+            )}
+          </div>
+
+          {/* Mobile Compact Legend Below Map */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#071029]/95 px-3.5 py-2.5 lg:hidden">
+            <span className="font-mono-gis text-[10px] uppercase tracking-[0.16em] text-[#93c5fd]">
+              Hazard Legend
+            </span>
+            {isAlappuzhaGreenZone ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" />
+                Green Zone
+              </span>
+            ) : (
+              <ul className="flex flex-wrap items-center gap-1.5">
+                {(dataset?.legendItems && dataset.legendItems.length > 0
+                  ? dataset.legendItems
+                  : [
+                      { label: "High", color: "#ef4444" },
+                      { label: "Moderate", color: "#f59e0b" },
+                      { label: "Low", color: "#22c55e" },
+                    ]
+                ).map((item) => (
+                  <li
+                    key={item.label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-[11px] font-medium text-white/90">{item.label}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 

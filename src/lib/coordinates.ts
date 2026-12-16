@@ -334,7 +334,7 @@ export function findDistrictByBbox<T extends BboxDistrictCandidate>(
     return null;
   }
 
-  let bestBboxMatch: { district: T; area: number } | null = null;
+  let bestBboxMatch: { district: T; distSq: number } | null = null;
   for (const d of districts) {
     const v = d.publishedVersion;
     if (
@@ -350,10 +350,11 @@ export function findDistrictByBbox<T extends BboxDistrictCandidate>(
         lat >= v.bboxMinLat &&
         lat <= v.bboxMaxLat
       ) {
-        const area =
-          (v.bboxMaxLng - v.bboxMinLng) * (v.bboxMaxLat - v.bboxMinLat);
-        if (!bestBboxMatch || area < bestBboxMatch.area) {
-          bestBboxMatch = { district: d, area };
+        const dLat = lat - d.centerLat;
+        const dLng = lng - d.centerLng;
+        const distSq = dLat * dLat + dLng * dLng;
+        if (!bestBboxMatch || distSq < bestBboxMatch.distSq) {
+          bestBboxMatch = { district: d, distSq };
         }
       }
     }
