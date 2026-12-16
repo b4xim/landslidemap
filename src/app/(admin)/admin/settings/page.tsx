@@ -99,7 +99,7 @@ export default function AdminSettingsPage() {
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-[#cfd8f3] bg-[#edf1fc] px-4 py-3 text-sm">
+        <div className="rounded-xl border border-[#cfd8f3] bg-[#edf1fc] px-4 py-3 text-sm font-medium text-[#090d1a]">
           {feedback}
         </div>
       )}
