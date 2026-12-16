@@ -41,6 +41,18 @@ export function UnifiedSearchBar({
 
   const tokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skipNextFetchRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (placesLib && !tokenRef.current) {
@@ -51,6 +63,11 @@ export function UnifiedSearchBar({
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     setErrorMsg(null);
+
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
+    }
 
     const trimmed = query.trim();
     if (!trimmed) {
@@ -131,6 +148,8 @@ export function UnifiedSearchBar({
       const label = place.displayName || item.primaryText;
       const sublabel = place.formattedAddress || item.secondaryText;
 
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      skipNextFetchRef.current = true;
       setQuery(label);
       setSuggestions([]);
       setOpen(false);
@@ -193,7 +212,7 @@ export function UnifiedSearchBar({
   }
 
   return (
-    <div className="relative w-full">
+    <div ref={containerRef} className="relative w-full">
       <form
         onSubmit={handleSubmit}
         className="relative flex h-11 items-center rounded-xl border border-white/15 bg-white/[0.06] backdrop-blur-md transition-all focus-within:border-[#60a5fa]/70 focus-within:bg-[#0d193d]/90 focus-within:shadow-[0_0_24px_rgba(59,130,246,0.2)]"
