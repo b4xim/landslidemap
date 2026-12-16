@@ -14,12 +14,21 @@ import {
   Maximize2,
   Minus,
   Plus,
+  Ruler,
   Satellite,
   SlidersHorizontal,
   Upload,
   X,
 } from "lucide-react";
-import { isPointInsideBbox } from "@/lib/coordinates";
+import {
+  computeGeodesicAreaSqMeters,
+  computeGeodesicDistanceMeters,
+  findDistrictByBbox,
+  formatMeasureArea,
+  formatMeasureDistance,
+  isPointInsideBbox,
+  matchKeralaDistrictByName,
+} from "@/lib/coordinates";
 import { convertKmlToGeoJson } from "@/services/kml-processor";
 import { GoogleMapsAdapter } from "./GoogleMapsAdapter";
 import { UnifiedSearchBar } from "./UnifiedSearchBar";
@@ -51,6 +60,7 @@ export function MapViewer({
 }: MapViewerProps) {
   const mapRef = useRef<MapProviderHandle | null>(null);
   const userKmlInputRef = useRef<HTMLInputElement | null>(null);
+  const skipDatasetFitRef = useRef(false);
 
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialDistrictSlug ||
@@ -71,6 +81,14 @@ export function MapViewer({
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [userKmlOverlay, setUserKmlOverlay] = useState<UserKmlOverlay | null>(null);
   const [userKmlError, setUserKmlError] = useState<string | null>(null);
+  const [measureActive, setMeasureActive] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<Array<{ lat: number; lng: number }>>([]);
+  const [measureClosed, setMeasureClosed] = useState(false);
+
+  const handleAddMeasurePoint = useCallback((pt: { lat: number; lng: number }) => {
+    setMeasurePoints((prev) => [...prev, pt]);
+    setMeasureClosed(false);
+  }, []);
 
   const handleSelectPolygon = useCallback((info: SelectedPolygonInfo | null) => {
     setSelectedPolygon(info);
@@ -159,12 +177,6 @@ export function MapViewer({
         geojson,
         bbox: report.bbox,
         featureCount: report.featureCount,
-        pointCount: report.pointCount,
-        connectPoints:
-          report.pointCount >= 2 &&
-          report.lineCount === 0 &&
-          report.polygonCount === 0 &&
-          report.multiPolygonCount === 0,
         visible: true,
       });
       if (report.bbox) {
@@ -189,6 +201,52 @@ export function MapViewer({
     }
   }
 
+  async function detectDistrictForCoordinates(
+    lat: number,
+    lng: number
+  ): Promise<DistrictSummary | null> {
+    if (typeof window !== "undefined" && window.google?.maps?.Geocoder) {
+      try {
+        const geocoder = new window.google.maps.Geocoder();
+        const response = await geocoder.geocode({ location: { lat, lng } });
+        const results = response.results || [];
+        if (results.length > 0) {
+          const isInKerala = results.some((r) =>
+            r.address_components?.some(
+              (c) =>
+                c.types.includes("administrative_area_level_1") &&
+                c.long_name.toLowerCase() === "kerala"
+            )
+          );
+          if (!isInKerala) {
+            return null;
+          }
+
+          const priorityTypes = [
+            "administrative_area_level_2",
+            "administrative_area_level_3",
+            "locality",
+          ];
+          for (const type of priorityTypes) {
+            for (const res of results) {
+              const comp = res.address_components?.find((c) => c.types.includes(type));
+              if (comp) {
+                const matched =
+                  matchKeralaDistrictByName(comp.long_name, initialDistricts) ||
+                  matchKeralaDistrictByName(comp.short_name, initialDistricts);
+                if (matched) return matched;
+              }
+            }
+          }
+        }
+      } catch {
+        // Fall back to bounding-box detection below if Geocoder fails
+      }
+    }
+
+    return findDistrictByBbox(lat, lng, initialDistricts);
+  }
+
   function handleMyLocation() {
     setGeoStatus(null);
     if (typeof window === "undefined" || !("geolocation" in navigator)) {
@@ -202,7 +260,7 @@ export function MapViewer({
 
     setGeoStatus("Requesting device location...");
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const { latitude, longitude, accuracy } = pos.coords;
         setUserLocation({
           lat: latitude,
@@ -210,6 +268,19 @@ export function MapViewer({
           accuracyMeters: Number.isFinite(accuracy) ? Math.round(accuracy) : null,
         });
         mapRef.current?.panTo(latitude, longitude, 15);
+
+        const detectedDistrict = await detectDistrictForCoordinates(latitude, longitude);
+        if (detectedDistrict && detectedDistrict.slug !== selectedSlug) {
+          skipDatasetFitRef.current = true;
+          handleDistrictChange(detectedDistrict.slug);
+          setGeoStatus(
+            accuracy && accuracy > 1000
+              ? `Switched to ${detectedDistrict.name} district (low GPS accuracy ~${Math.round(accuracy)} m).`
+              : `Detected ${detectedDistrict.name} district — hazard overlay updated.`
+          );
+          return;
+        }
+
         if (accuracy && accuracy > 1000) {
           setGeoStatus(
             `Location acquired with low accuracy (~${Math.round(accuracy)} m).`
@@ -244,6 +315,8 @@ export function MapViewer({
 
   const currentDistrictSummary = initialDistricts.find((d) => d.slug === selectedSlug);
   const isAlappuzhaGreenZone = selectedSlug === "alappuzha" && !dataset && !loadingDataset;
+  const measureDistanceMeters = computeGeodesicDistanceMeters(measurePoints, measureClosed);
+  const measureAreaSqMeters = measureClosed ? computeGeodesicAreaSqMeters(measurePoints) : 0;
 
   if (!googleMapsApiKey) {
     return (
@@ -405,6 +478,20 @@ export function MapViewer({
 
               <button
                 type="button"
+                onClick={() => setMeasureActive((m) => !m)}
+                title="Measure distance and area on the map"
+                className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold backdrop-blur-md transition-all ${
+                  measureActive
+                    ? "border-sky-400/60 bg-sky-500/25 text-sky-100 shadow-[0_0_20px_rgba(56,189,248,0.22)]"
+                    : "border-white/15 bg-white/[0.06] text-white hover:border-[#60a5fa]/50 hover:bg-white/[0.12]"
+                }`}
+              >
+                <Ruler className="h-4 w-4 text-[#93c5fd]" />
+                <span className="hidden xl:inline">Measure</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setOverlayVisible((v) => !v)}
                 className={`hidden h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold backdrop-blur-md transition-all md:inline-flex ${
                   overlayVisible
@@ -476,9 +563,86 @@ export function MapViewer({
               mapType={mapType}
               searchMarker={searchMarker}
               userLocation={userLocation}
+              measureActive={measureActive}
+              measurePoints={measurePoints}
+              measureClosed={measureClosed}
+              onAddMeasurePoint={handleAddMeasurePoint}
               onSelectPolygon={handleSelectPolygon}
               mapRef={mapRef}
+              skipDatasetFitRef={skipDatasetFitRef}
             />
+
+            {/* Floating Google-Maps-Style Measure Readout Pill */}
+            {measureActive && (
+              <div className="absolute left-3 right-3 top-3 z-20 flex justify-center sm:left-auto sm:right-auto sm:left-1/2 sm:-translate-x-1/2">
+                <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-sky-400/40 bg-[#071029]/92 px-3.5 py-2 text-xs text-white shadow-[0_14px_40px_rgba(3,7,18,0.6)] backdrop-blur-xl">
+                  <div className="flex items-center gap-2">
+                    <Ruler className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                    {measurePoints.length === 0 ? (
+                      <span className="text-white/80">Click or tap map points to measure</span>
+                    ) : measurePoints.length === 1 ? (
+                      <span className="text-white/80">Add next point to measure distance</span>
+                    ) : (
+                      <span className="font-mono-gis font-semibold text-white">
+                        {formatMeasureDistance(measureDistanceMeters)}
+                        {measureClosed && measurePoints.length >= 3 && (
+                          <span className="ml-2 text-sky-300">
+                            • Area: {formatMeasureArea(measureAreaSqMeters)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {measurePoints.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMeasureClosed(false);
+                          setMeasurePoints((prev) => prev.slice(0, -1));
+                        }}
+                        className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                      >
+                        Undo
+                      </button>
+                    )}
+                    {measurePoints.length >= 3 && !measureClosed && (
+                      <button
+                        type="button"
+                        onClick={() => setMeasureClosed(true)}
+                        className="rounded-lg border border-sky-400/40 bg-sky-500/20 px-2 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/30"
+                      >
+                        Close Area
+                      </button>
+                    )}
+                    {measurePoints.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMeasurePoints([]);
+                          setMeasureClosed(false);
+                        }}
+                        className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                      >
+                        Clear
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMeasureActive(false);
+                        setMeasurePoints([]);
+                        setMeasureClosed(false);
+                      }}
+                      className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#060b19] hover:bg-[#dbeafe]"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Floating Bottom-Left Frosted Controls */}
             <div className="absolute bottom-4 left-3 z-10 flex items-center gap-2 sm:left-4">
@@ -680,23 +844,6 @@ export function MapViewer({
                           className="rounded-md border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
                         >
                           Fit View
-                        </button>
-                      )}
-                      {userKmlOverlay.pointCount >= 2 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setUserKmlOverlay((prev) =>
-                              prev ? { ...prev, connectPoints: !prev.connectPoints } : null
-                            )
-                          }
-                          className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-                            userKmlOverlay.connectPoints
-                              ? "border-sky-400/50 bg-sky-400/25 text-sky-200"
-                              : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-                          }`}
-                        >
-                          {userKmlOverlay.connectPoints ? "Lines: On" : "Connect Points"}
                         </button>
                       )}
                       <button

@@ -85,8 +85,6 @@ export interface UserKmlOverlay {
   geojson: GeoJsonFeatureCollection;
   bbox: [number, number, number, number] | null;
   featureCount: number;
-  pointCount: number;
-  connectPoints: boolean;
   visible: boolean;
 }
 

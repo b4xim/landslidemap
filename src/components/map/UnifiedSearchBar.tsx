@@ -10,7 +10,8 @@ interface SuggestionItem {
   id: string;
   primaryText: string;
   secondaryText: string;
-  placePrediction: google.maps.places.PlacePrediction;
+  placePrediction?: google.maps.places.PlacePrediction;
+  coords?: { lat: number; lng: number };
 }
 
 interface UnifiedSearchBarProps {
@@ -78,7 +79,20 @@ export function UnifiedSearchBar({
 
     // Check locally if the user is typing coordinates (zero API calls)
     const coordCheck = parseCoordinateInput(trimmed);
-    if (coordCheck.kind === "valid" || coordCheck.kind === "invalid") {
+    if (coordCheck.kind === "valid") {
+      const formatted = `${coordCheck.coords.lat.toFixed(5)}, ${coordCheck.coords.lng.toFixed(5)}`;
+      setSuggestions([
+        {
+          id: `coords-${formatted}`,
+          primaryText: `Go to coordinates: ${formatted}`,
+          secondaryText: "Direct Coordinate Navigation (WGS84)",
+          coords: { lat: coordCheck.coords.lat, lng: coordCheck.coords.lng },
+        },
+      ]);
+      setOpen(true);
+      return;
+    }
+    if (coordCheck.kind === "invalid") {
       setSuggestions([]);
       setOpen(false);
       return;
@@ -129,6 +143,25 @@ export function UnifiedSearchBar({
   }, [query, placesLib]);
 
   async function handleSelectPrediction(item: SuggestionItem) {
+    if (item.coords) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      const formatted = `${item.coords.lat.toFixed(5)}, ${item.coords.lng.toFixed(5)}`;
+      skipNextFetchRef.current = true;
+      setQuery(formatted);
+      setSuggestions([]);
+      setOpen(false);
+      setErrorMsg(null);
+      onSelectLocation({
+        lat: item.coords.lat,
+        lng: item.coords.lng,
+        label: formatted,
+        sublabel: "Direct Coordinate Navigation (WGS84)",
+        source: "coordinates",
+      });
+      return;
+    }
+    if (!item.placePrediction) return;
+
     try {
       setLoading(true);
       setErrorMsg(null);

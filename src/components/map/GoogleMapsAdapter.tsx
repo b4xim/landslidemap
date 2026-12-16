@@ -13,6 +13,9 @@ import type {
   UserLocationState,
 } from "./types";
 
+const MAP_PIN_SVG_PATH =
+  "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z";
+
 interface GoogleMapsAdapterProps {
   dataset: LoadedDistrictDataset | null;
   selectedDistrict?: { centerLat: number; centerLng: number; defaultZoom: number } | null;
@@ -22,8 +25,13 @@ interface GoogleMapsAdapterProps {
   mapType: BaseMapType;
   searchMarker: SelectedLocationMarker | null;
   userLocation: UserLocationState | null;
+  measureActive: boolean;
+  measurePoints: Array<{ lat: number; lng: number }>;
+  measureClosed: boolean;
+  onAddMeasurePoint: (pt: { lat: number; lng: number }) => void;
   onSelectPolygon: (info: SelectedPolygonInfo | null) => void;
   mapRef: React.RefObject<MapProviderHandle | null>;
+  skipDatasetFitRef?: React.MutableRefObject<boolean>;
 }
 
 function tileToBbox(x: number, y: number, z: number): [number, number, number, number] {
@@ -51,8 +59,13 @@ function GoogleMapInner({
   mapType,
   searchMarker,
   userLocation,
+  measureActive,
+  measurePoints,
+  measureClosed,
+  onAddMeasurePoint,
   onSelectPolygon,
   mapRef,
+  skipDatasetFitRef,
 }: GoogleMapsAdapterProps) {
   const map = useMap();
   const dataLayerRef = useRef<google.maps.Data | null>(null);
@@ -61,9 +74,15 @@ function GoogleMapInner({
   const tileOverlayRef = useRef<google.maps.ImageMapType | null>(null);
   const overlayVisibleRef = useRef(overlayVisible);
   overlayVisibleRef.current = overlayVisible;
+  const measureActiveRef = useRef(measureActive);
+  measureActiveRef.current = measureActive;
   const searchMarkerRef = useRef<google.maps.Marker | null>(null);
   const userMarkerRef = useRef<google.maps.Marker | null>(null);
   const accuracyCircleRef = useRef<google.maps.Circle | null>(null);
+  const measureLineRef = useRef<google.maps.Polyline | null>(null);
+  const measurePolyRef = useRef<google.maps.Polygon | null>(null);
+  const measureMarkersRef = useRef<google.maps.Marker[]>([]);
+  const measureClickRef = useRef<google.maps.MapsEventListener | null>(null);
   const clickListenerRef = useRef<google.maps.MapsEventListener | null>(null);
   const mapClickListenerRef = useRef<google.maps.MapsEventListener | null>(null);
 
@@ -184,7 +203,7 @@ function GoogleMapInner({
       mapClickListenerRef.current = map.addListener(
         "click",
         async (event: google.maps.MapMouseEvent) => {
-          if (!event.latLng || !overlayVisibleRef.current) return;
+          if (measureActiveRef.current || !event.latLng || !overlayVisibleRef.current) return;
           const lat = event.latLng.lat();
           const lng = event.latLng.lng();
           try {
@@ -254,6 +273,12 @@ function GoogleMapInner({
       clickListenerRef.current = dataLayer.addListener(
         "click",
         (event: google.maps.Data.MouseEvent) => {
+          if (measureActiveRef.current) {
+            if (event.latLng) {
+              onAddMeasurePoint({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+            }
+            return;
+          }
           const props: Record<string, unknown> = {};
           event.feature.forEachProperty((val, key) => {
             props[key] = val;
@@ -275,7 +300,9 @@ function GoogleMapInner({
       );
     }
 
-    if (dataset.metadata.bbox) {
+    if (skipDatasetFitRef?.current) {
+      skipDatasetFitRef.current = false;
+    } else if (dataset.metadata.bbox) {
       const [minLng, minLat, maxLng, maxLat] = dataset.metadata.bbox;
       const bounds = new google.maps.LatLngBounds(
         { lat: minLat, lng: minLng },
@@ -298,7 +325,7 @@ function GoogleMapInner({
       }
       removeTileOverlay();
     };
-  }, [map, dataset, selectedDistrict, previewVersionId, onSelectPolygon]);
+  }, [map, dataset, selectedDistrict, previewVersionId, onSelectPolygon, onAddMeasurePoint, skipDatasetFitRef]);
 
   // Toggle hazard overlay visibility without reloading GeoJSON or tiles
   useEffect(() => {
@@ -346,34 +373,6 @@ function GoogleMapInner({
     }
 
     userLayer.addGeoJson(userKmlOverlay.geojson as unknown as object);
-
-    // Connect sequential Point features with a LineString when enabled
-    if (userKmlOverlay.connectPoints) {
-      const pointCoords: [number, number][] = [];
-      for (const f of userKmlOverlay.geojson.features) {
-        if (f.geometry.type === "Point") {
-          pointCoords.push(f.geometry.coordinates);
-        }
-      }
-      if (pointCoords.length >= 2) {
-        userLayer.addGeoJson({
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              geometry: {
-                type: "LineString",
-                coordinates: pointCoords,
-              },
-              properties: {
-                _is_point_connector: true,
-              },
-            },
-          ],
-        });
-      }
-    }
-
     userLayer.setMap(userKmlOverlay.visible ? map : null);
 
     userLayer.setStyle((feature) => {
@@ -381,15 +380,6 @@ function GoogleMapInner({
       feature.forEachProperty((val, key) => {
         props[key] = val;
       });
-      if (props._is_point_connector) {
-        return {
-          strokeColor: "#38bdf8",
-          strokeWeight: 2.5,
-          strokeOpacity: 0.95,
-          clickable: false,
-          zIndex: 49,
-        };
-      }
 
       const kmlFill = typeof props._kml_fill_color === "string" ? props._kml_fill_color : null;
       const kmlOpacity = typeof props._kml_fill_opacity === "number" ? props._kml_fill_opacity : null;
@@ -417,6 +407,12 @@ function GoogleMapInner({
     userKmlClickRef.current = userLayer.addListener(
       "click",
       (event: google.maps.Data.MouseEvent) => {
+        if (measureActiveRef.current) {
+          if (event.latLng) {
+            onAddMeasurePoint({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+          }
+          return;
+        }
         const props: Record<string, unknown> = {
           Uploaded_KML: userKmlOverlay.filename,
         };
@@ -436,7 +432,7 @@ function GoogleMapInner({
         userKmlClickRef.current = null;
       }
     };
-  }, [map, userKmlOverlay, onSelectPolygon]);
+  }, [map, userKmlOverlay, onSelectPolygon, onAddMeasurePoint]);
 
   // Search / Coordinate Marker (distinct from hazard polygons)
   useEffect(() => {
@@ -454,12 +450,13 @@ function GoogleMapInner({
       title: searchMarker.label,
       zIndex: 999,
       icon: {
-        path: google.maps.SymbolPath.BACKWARD_CLOSED_ARROW,
-        scale: 6,
-        fillColor: "#0f172a",
+        path: MAP_PIN_SVG_PATH,
+        scale: 1.55,
+        anchor: new google.maps.Point(12, 22),
+        fillColor: "#25439a",
         fillOpacity: 1,
         strokeColor: "#ffffff",
-        strokeWeight: 2,
+        strokeWeight: 1.8,
       },
     });
 
@@ -489,12 +486,13 @@ function GoogleMapInner({
       title: "Your Current Location",
       zIndex: 1000,
       icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 7,
+        path: MAP_PIN_SVG_PATH,
+        scale: 1.55,
+        anchor: new google.maps.Point(12, 22),
         fillColor: "#0284c7",
         fillOpacity: 1,
         strokeColor: "#ffffff",
-        strokeWeight: 2.5,
+        strokeWeight: 1.8,
       },
     });
     userMarkerRef.current = marker;
@@ -519,6 +517,100 @@ function GoogleMapInner({
       if (accuracyCircleRef.current) accuracyCircleRef.current.setMap(null);
     };
   }, [map, userLocation]);
+
+  // Google Maps-style Measure Tool (Cursor + Click Listener)
+  useEffect(() => {
+    if (!map) return;
+    if (measureClickRef.current) {
+      google.maps.event.removeListener(measureClickRef.current);
+      measureClickRef.current = null;
+    }
+
+    map.setOptions({ draggableCursor: measureActive ? "crosshair" : null });
+
+    if (measureActive) {
+      measureClickRef.current = map.addListener("click", (e: google.maps.MapMouseEvent) => {
+        if (!e.latLng) return;
+        onAddMeasurePoint({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+      });
+    }
+
+    return () => {
+      map.setOptions({ draggableCursor: null });
+      if (measureClickRef.current) {
+        google.maps.event.removeListener(measureClickRef.current);
+        measureClickRef.current = null;
+      }
+    };
+  }, [map, measureActive, onAddMeasurePoint]);
+
+  // Measure Tool Polyline, Optional Closed Polygon & Vertex Nodes
+  useEffect(() => {
+    if (!map) return;
+
+    if (measureLineRef.current) {
+      measureLineRef.current.setMap(null);
+      measureLineRef.current = null;
+    }
+    if (measurePolyRef.current) {
+      measurePolyRef.current.setMap(null);
+      measurePolyRef.current = null;
+    }
+    for (const m of measureMarkersRef.current) {
+      m.setMap(null);
+    }
+    measureMarkersRef.current = [];
+
+    if (measurePoints.length === 0) return;
+
+    if (measureClosed && measurePoints.length >= 3) {
+      measurePolyRef.current = new google.maps.Polygon({
+        map,
+        paths: measurePoints,
+        geodesic: true,
+        fillColor: "#38bdf8",
+        fillOpacity: 0.2,
+        strokeColor: "#38bdf8",
+        strokeWeight: 2.5,
+        clickable: false,
+        zIndex: 1100,
+      });
+    } else if (measurePoints.length >= 2) {
+      measureLineRef.current = new google.maps.Polyline({
+        map,
+        path: measurePoints,
+        geodesic: true,
+        strokeColor: "#38bdf8",
+        strokeOpacity: 0.95,
+        strokeWeight: 3,
+        clickable: false,
+        zIndex: 1100,
+      });
+    }
+
+    measureMarkersRef.current = measurePoints.map((pt, idx) => {
+      return new google.maps.Marker({
+        map,
+        position: pt,
+        zIndex: 1101,
+        clickable: false,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: idx === 0 ? 6 : 4.5,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+          strokeColor: "#25439a",
+          strokeWeight: 2.5,
+        },
+      });
+    });
+
+    return () => {
+      if (measureLineRef.current) measureLineRef.current.setMap(null);
+      if (measurePolyRef.current) measurePolyRef.current.setMap(null);
+      for (const m of measureMarkersRef.current) m.setMap(null);
+    };
+  }, [map, measurePoints, measureClosed]);
 
   return null;
 }
