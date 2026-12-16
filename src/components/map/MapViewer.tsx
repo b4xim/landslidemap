@@ -159,6 +159,12 @@ export function MapViewer({
         geojson,
         bbox: report.bbox,
         featureCount: report.featureCount,
+        pointCount: report.pointCount,
+        connectPoints:
+          report.pointCount >= 2 &&
+          report.lineCount === 0 &&
+          report.polygonCount === 0 &&
+          report.multiPolygonCount === 0,
         visible: true,
       });
       if (report.bbox) {
@@ -650,7 +656,7 @@ export function MapViewer({
                     <p className="mt-0.5 text-white/65">
                       {userKmlOverlay.featureCount} feature(s) • Browser-only
                     </p>
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
                       {userKmlOverlay.bbox && (
                         <button
                           type="button"
@@ -658,6 +664,23 @@ export function MapViewer({
                           className="rounded-md border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
                         >
                           Fit View
+                        </button>
+                      )}
+                      {userKmlOverlay.pointCount >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUserKmlOverlay((prev) =>
+                              prev ? { ...prev, connectPoints: !prev.connectPoints } : null
+                            )
+                          }
+                          className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                            userKmlOverlay.connectPoints
+                              ? "border-sky-400/50 bg-sky-400/25 text-sky-200"
+                              : "border-white/15 bg-white/10 text-white hover:bg-white/20"
+                          }`}
+                        >
+                          {userKmlOverlay.connectPoints ? "Lines: On" : "Connect Points"}
                         </button>
                       )}
                       <button

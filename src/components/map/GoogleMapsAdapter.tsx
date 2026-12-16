@@ -346,6 +346,34 @@ function GoogleMapInner({
     }
 
     userLayer.addGeoJson(userKmlOverlay.geojson as unknown as object);
+
+    // Connect sequential Point features with a LineString when enabled
+    if (userKmlOverlay.connectPoints) {
+      const pointCoords: [number, number][] = [];
+      for (const f of userKmlOverlay.geojson.features) {
+        if (f.geometry.type === "Point") {
+          pointCoords.push(f.geometry.coordinates);
+        }
+      }
+      if (pointCoords.length >= 2) {
+        userLayer.addGeoJson({
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              geometry: {
+                type: "LineString",
+                coordinates: pointCoords,
+              },
+              properties: {
+                _is_point_connector: true,
+              },
+            },
+          ],
+        });
+      }
+    }
+
     userLayer.setMap(userKmlOverlay.visible ? map : null);
 
     userLayer.setStyle((feature) => {
@@ -353,6 +381,16 @@ function GoogleMapInner({
       feature.forEachProperty((val, key) => {
         props[key] = val;
       });
+      if (props._is_point_connector) {
+        return {
+          strokeColor: "#38bdf8",
+          strokeWeight: 2.5,
+          strokeOpacity: 0.95,
+          clickable: false,
+          zIndex: 49,
+        };
+      }
+
       const kmlFill = typeof props._kml_fill_color === "string" ? props._kml_fill_color : null;
       const kmlOpacity = typeof props._kml_fill_opacity === "number" ? props._kml_fill_opacity : null;
       const kmlStroke = typeof props._kml_stroke_color === "string" ? props._kml_stroke_color : null;
@@ -363,6 +401,14 @@ function GoogleMapInner({
         fillOpacity: kmlOpacity ?? 0.28,
         strokeColor: kmlStroke ?? "#38bdf8",
         strokeWeight: kmlWeight !== null && kmlWeight > 0 ? kmlWeight : 2,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 5.5,
+          fillColor: "#0ea5e9",
+          fillOpacity: 1,
+          strokeColor: "#ffffff",
+          strokeWeight: 1.8,
+        },
         clickable: true,
         zIndex: 50,
       };
