@@ -7,6 +7,7 @@ import { getClientIp } from "@/lib/rate-limit";
 import {
   attachSessionCookie,
   createSession,
+  isSecureCookieContext,
   OAUTH_STATE_COOKIE_NAME,
 } from "@/services/auth";
 import { getSystemSettings } from "@/services/settings";
@@ -158,8 +159,16 @@ export async function GET(req: NextRequest) {
         ? "/admin"
         : "/map";
 
+    const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
     const res = NextResponse.redirect(new URL(redirectPath, env.APP_URL));
-    res.cookies.delete(OAUTH_STATE_COOKIE_NAME);
+    res.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isSecureCookieContext(),
+      path: "/",
+      maxAge: 0,
+      ...(domain ? { domain } : {}),
+    });
     attachSessionCookie(res, session.rawToken, session.expiresAt);
     return res;
   } catch (err) {

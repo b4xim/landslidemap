@@ -23,6 +23,7 @@ export async function GET() {
   googleUrl.searchParams.set("state", state);
   googleUrl.searchParams.set("prompt", "select_account");
 
+  const domain = process.env.COOKIE_DOMAIN?.trim() || undefined;
   const res = NextResponse.redirect(googleUrl.toString());
   res.cookies.set(OAUTH_STATE_COOKIE_NAME, state, {
     httpOnly: true,
@@ -30,6 +31,7 @@ export async function GET() {
     secure: isSecureCookieContext(),
     path: "/",
     maxAge: 600,
+    ...(domain ? { domain } : {}),
   });
 
   return res;
