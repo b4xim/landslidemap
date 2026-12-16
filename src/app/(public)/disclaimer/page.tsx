@@ -10,11 +10,7 @@ export default function DisclaimerPage() {
         </div>
       </section>
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-4 py-3 text-xs font-medium text-[#92400e]">
-          Legal Review Notice: This legal disclaimer should be reviewed by qualified legal counsel prior to commercial launch.
-        </div>
-
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#475569]">
+        <div className="space-y-6 text-sm leading-relaxed text-[#475569]">
         <section>
           <h2 className="text-base font-semibold text-[#141c24]">1. Informational Use Only</h2>
           <p className="mt-2">

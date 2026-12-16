@@ -10,15 +10,11 @@ export default function RefundPolicyPage() {
         </div>
       </section>
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-4 py-3 text-xs font-medium text-[#92400e]">
-          Legal Review Notice: Verify refund timelines against Razorpay merchant compliance rules and Indian consumer law before commercial launch.
-        </div>
-
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#475569]">
+        <div className="space-y-6 text-sm leading-relaxed text-[#475569]">
         <section>
           <h2 className="text-base font-semibold text-[#141c24]">1. Subscription Cancellation</h2>
           <p className="mt-2">
-            You may cancel your Landslide Map Premium recurring subscription at any time from your User Dashboard under &ldquo;My Subscription&rdquo;. Cancellation stops future monthly charges; your access remains active until the end of your current confirmed paid-through billing cycle.
+            You may cancel your Landslide Map Premium recurring subscription at any time from your Account page under &ldquo;Cancel Auto-Renewal&rdquo;. Cancellation stops future monthly charges; your access remains active until the end of your current confirmed paid-through billing cycle.
           </p>
         </section>
 

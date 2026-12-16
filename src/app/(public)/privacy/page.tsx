@@ -8,11 +8,7 @@ export default function PrivacyPolicyPage() {
         </div>
       </section>
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-4 py-3 text-xs font-medium text-[#92400e]">
-          Legal Review Notice: Review and customize entity name, registered address, and grievance officer details under India&apos;s DPDP Act before commercial launch.
-        </div>
-
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#475569]">
+        <div className="space-y-6 text-sm leading-relaxed text-[#475569]">
         <section>
           <h2 className="text-base font-semibold text-[#141c24]">1. Information We Collect</h2>
           <p className="mt-2">
