@@ -9,6 +9,7 @@ import type {
   MapProviderHandle,
   SelectedLocationMarker,
   SelectedPolygonInfo,
+  UserKmlOverlay,
   UserLocationState,
 } from "./types";
 
@@ -17,6 +18,7 @@ interface GoogleMapsAdapterProps {
   selectedDistrict?: { centerLat: number; centerLng: number; defaultZoom: number } | null;
   previewVersionId?: string;
   overlayVisible: boolean;
+  userKmlOverlay: UserKmlOverlay | null;
   mapType: BaseMapType;
   searchMarker: SelectedLocationMarker | null;
   userLocation: UserLocationState | null;
@@ -45,6 +47,7 @@ function GoogleMapInner({
   selectedDistrict,
   previewVersionId,
   overlayVisible,
+  userKmlOverlay,
   mapType,
   searchMarker,
   userLocation,
@@ -53,6 +56,8 @@ function GoogleMapInner({
 }: GoogleMapsAdapterProps) {
   const map = useMap();
   const dataLayerRef = useRef<google.maps.Data | null>(null);
+  const userKmlLayerRef = useRef<google.maps.Data | null>(null);
+  const userKmlClickRef = useRef<google.maps.MapsEventListener | null>(null);
   const tileOverlayRef = useRef<google.maps.ImageMapType | null>(null);
   const overlayVisibleRef = useRef(overlayVisible);
   overlayVisibleRef.current = overlayVisible;
@@ -316,6 +321,76 @@ function GoogleMapInner({
       dataLayerRef.current.setMap(dataset && overlayVisible ? map : null);
     }
   }, [map, dataset, overlayVisible]);
+
+  // Separate Client-Only User KML Layer (never stored on server)
+  useEffect(() => {
+    if (!map) return;
+    if (!userKmlLayerRef.current) {
+      userKmlLayerRef.current = new google.maps.Data({ map });
+    }
+    const userLayer = userKmlLayerRef.current;
+
+    const existing: google.maps.Data.Feature[] = [];
+    userLayer.forEach((f) => existing.push(f));
+    for (const f of existing) {
+      userLayer.remove(f);
+    }
+    if (userKmlClickRef.current) {
+      google.maps.event.removeListener(userKmlClickRef.current);
+      userKmlClickRef.current = null;
+    }
+
+    if (!userKmlOverlay) {
+      userLayer.setMap(null);
+      return;
+    }
+
+    userLayer.addGeoJson(userKmlOverlay.geojson as unknown as object);
+    userLayer.setMap(userKmlOverlay.visible ? map : null);
+
+    userLayer.setStyle((feature) => {
+      const props: Record<string, unknown> = {};
+      feature.forEachProperty((val, key) => {
+        props[key] = val;
+      });
+      const kmlFill = typeof props._kml_fill_color === "string" ? props._kml_fill_color : null;
+      const kmlOpacity = typeof props._kml_fill_opacity === "number" ? props._kml_fill_opacity : null;
+      const kmlStroke = typeof props._kml_stroke_color === "string" ? props._kml_stroke_color : null;
+      const kmlWeight = typeof props._kml_stroke_weight === "number" ? props._kml_stroke_weight : null;
+
+      return {
+        fillColor: kmlFill ?? "#0284c7",
+        fillOpacity: kmlOpacity ?? 0.28,
+        strokeColor: kmlStroke ?? "#38bdf8",
+        strokeWeight: kmlWeight !== null && kmlWeight > 0 ? kmlWeight : 2,
+        clickable: true,
+        zIndex: 50,
+      };
+    });
+
+    userKmlClickRef.current = userLayer.addListener(
+      "click",
+      (event: google.maps.Data.MouseEvent) => {
+        const props: Record<string, unknown> = {
+          Uploaded_KML: userKmlOverlay.filename,
+        };
+        event.feature.forEachProperty((val, key) => {
+          props[key] = val;
+        });
+        onSelectPolygon({
+          classification: null,
+          properties: props,
+        });
+      }
+    );
+
+    return () => {
+      if (userKmlClickRef.current) {
+        google.maps.event.removeListener(userKmlClickRef.current);
+        userKmlClickRef.current = null;
+      }
+    };
+  }, [map, userKmlOverlay, onSelectPolygon]);
 
   // Search / Coordinate Marker (distinct from hazard polygons)
   useEffect(() => {

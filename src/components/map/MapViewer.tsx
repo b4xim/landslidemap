@@ -16,9 +16,11 @@ import {
   Plus,
   Satellite,
   SlidersHorizontal,
+  Upload,
   X,
 } from "lucide-react";
 import { isPointInsideBbox } from "@/lib/coordinates";
+import { convertKmlToGeoJson } from "@/services/kml-processor";
 import { GoogleMapsAdapter } from "./GoogleMapsAdapter";
 import { UnifiedSearchBar } from "./UnifiedSearchBar";
 import type {
@@ -28,8 +30,11 @@ import type {
   MapProviderHandle,
   SelectedLocationMarker,
   SelectedPolygonInfo,
+  UserKmlOverlay,
   UserLocationState,
 } from "./types";
+
+const MAX_USER_KML_BYTES = 10 * 1024 * 1024; // 10 MB client-only limit
 
 interface MapViewerProps {
   googleMapsApiKey: string;
@@ -45,6 +50,7 @@ export function MapViewer({
   previewVersionId,
 }: MapViewerProps) {
   const mapRef = useRef<MapProviderHandle | null>(null);
+  const userKmlInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialDistrictSlug ||
@@ -63,6 +69,8 @@ export function MapViewer({
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [selectedPolygon, setSelectedPolygon] = useState<SelectedPolygonInfo | null>(null);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [userKmlOverlay, setUserKmlOverlay] = useState<UserKmlOverlay | null>(null);
+  const [userKmlError, setUserKmlError] = useState<string | null>(null);
 
   const handleSelectPolygon = useCallback((info: SelectedPolygonInfo | null) => {
     setSelectedPolygon(info);
@@ -125,6 +133,42 @@ export function MapViewer({
     // Preserve selected district & hazard overlay; pan map to searched marker
     setSearchMarker(marker);
     mapRef.current?.panTo(marker.lat, marker.lng, 14);
+  }
+
+  async function handleUserKmlFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setUserKmlError(null);
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".kml")) {
+      setUserKmlError("Only .kml files are allowed.");
+      return;
+    }
+
+    if (file.size <= 0 || file.size > MAX_USER_KML_BYTES) {
+      setUserKmlError("KML file must be 10 MB or smaller.");
+      return;
+    }
+
+    try {
+      const kmlText = await file.text();
+      const { geojson, report } = convertKmlToGeoJson(kmlText);
+      setUserKmlOverlay({
+        filename: file.name,
+        geojson,
+        bbox: report.bbox,
+        featureCount: report.featureCount,
+        visible: true,
+      });
+      if (report.bbox) {
+        mapRef.current?.fitBounds(report.bbox);
+      }
+    } catch (err) {
+      setUserKmlError(
+        err instanceof Error ? err.message : "Could not parse KML file. Ensure it is valid KML."
+      );
+    }
   }
 
   function handleResetExtent() {
@@ -316,6 +360,27 @@ export function MapViewer({
                 </button>
               </div>
 
+              <input
+                ref={userKmlInputRef}
+                type="file"
+                accept=".kml,application/vnd.google-earth.kml+xml"
+                onChange={handleUserKmlFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => userKmlInputRef.current?.click()}
+                title="Overlay your own .kml file (max 10 MB, browser-only)"
+                className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium backdrop-blur-md transition-colors ${
+                  userKmlOverlay
+                    ? "border-sky-400/50 bg-sky-500/20 text-sky-100"
+                    : "border-white/15 bg-white/[0.06] text-white hover:border-[#60a5fa]/50 hover:bg-white/[0.12]"
+                }`}
+              >
+                <Upload className="h-4 w-4 text-[#93c5fd]" />
+                <span className="hidden xl:inline">Upload KML</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setOverlayVisible((v) => !v)}
@@ -351,6 +416,19 @@ export function MapViewer({
           </div>
         )}
 
+        {userKmlError && (
+          <div className="flex items-center justify-between border-b border-red-400/30 bg-[#2a0c14]/95 px-4 py-2 text-xs text-red-200">
+            <span>{userKmlError}</span>
+            <button
+              type="button"
+              onClick={() => setUserKmlError(null)}
+              className="rounded p-0.5 text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {geoStatus && (
           <div className="flex items-center justify-between border-b border-[#60a5fa]/25 bg-[#0c1b44] px-4 py-2 text-xs text-[#bfdbfe]">
             <span>{geoStatus}</span>
@@ -372,6 +450,7 @@ export function MapViewer({
               selectedDistrict={currentDistrictSummary ?? null}
               previewVersionId={effectivePreviewVersionId}
               overlayVisible={overlayVisible}
+              userKmlOverlay={userKmlOverlay}
               mapType={mapType}
               searchMarker={searchMarker}
               userLocation={userLocation}
@@ -550,9 +629,51 @@ export function MapViewer({
               </div>
             </div>
 
-            {/* Selected Location / GPS Cards */}
-            {(searchMarker || userLocation) && (
+            {/* Selected Location / GPS / User KML Cards */}
+            {(searchMarker || userLocation || userKmlOverlay) && (
               <div className="space-y-2.5 border-b border-white/10 p-4">
+                {userKmlOverlay && (
+                  <div className="rounded-xl border border-sky-400/35 bg-sky-500/15 p-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono-gis text-[10px] uppercase tracking-wider text-sky-300">
+                        Your KML Overlay (Local)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUserKmlOverlay(null)}
+                        className="text-white/60 hover:text-white"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <p className="mt-1 truncate font-medium text-white">{userKmlOverlay.filename}</p>
+                    <p className="mt-0.5 text-white/65">
+                      {userKmlOverlay.featureCount} feature(s) • Browser-only
+                    </p>
+                    <div className="mt-2 flex items-center gap-2">
+                      {userKmlOverlay.bbox && (
+                        <button
+                          type="button"
+                          onClick={() => mapRef.current?.fitBounds(userKmlOverlay.bbox!)}
+                          className="rounded-md border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                        >
+                          Fit View
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setUserKmlOverlay((prev) =>
+                            prev ? { ...prev, visible: !prev.visible } : null
+                          )
+                        }
+                        className="rounded-md border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                      >
+                        {userKmlOverlay.visible ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {searchMarker && (
                   <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3 text-xs">
                     <div className="flex items-start justify-between gap-2">

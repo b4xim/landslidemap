@@ -80,6 +80,14 @@ export interface SelectedPolygonInfo {
   properties: Record<string, unknown>;
 }
 
+export interface UserKmlOverlay {
+  filename: string;
+  geojson: GeoJsonFeatureCollection;
+  bbox: [number, number, number, number] | null;
+  featureCount: number;
+  visible: boolean;
+}
+
 export type BaseMapType = "roadmap" | "satellite";
 
 export interface MapProviderHandle {
