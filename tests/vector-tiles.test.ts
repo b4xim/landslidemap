@@ -64,6 +64,7 @@ describe("Vector Tiles & Server-Side Point Inspection", () => {
       versionId: "v1",
       tileIndex,
       legendItems: legend,
+      renderedTiles: new Map(),
       polygons: [
         {
           bbox: [77.0, 9.8, 77.2, 10.0],

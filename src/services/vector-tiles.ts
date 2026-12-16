@@ -1,4 +1,5 @@
 import geojsonvt from "geojson-vt";
+import sharp from "sharp";
 import type * as GeoJSON from "geojson";
 import type { GeoJsonFeatureCollection, LinearRing, Position } from "@/services/kml-processor";
 import { resolveFeatureClassification, type HazardClassificationRule } from "@/services/hazard-style";
@@ -65,9 +66,28 @@ export interface CachedDistrictTileEntry {
   tileIndex: VectorTileIndex;
   legendItems: LegendSummaryItem[];
   polygons: IndexedPolygon[];
+  renderedTiles: Map<string, Buffer>;
 }
 
 const TILE_CACHE_LIMIT = 4;
+const RENDERED_TILE_LRU_LIMIT = 350;
+let transparentPixelWebpPromise: Promise<Buffer> | null = null;
+
+export function getTransparentPixelWebp(): Promise<Buffer> {
+  if (!transparentPixelWebpPromise) {
+    transparentPixelWebpPromise = sharp({
+      create: {
+        width: 1,
+        height: 1,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .webp({ lossless: true })
+      .toBuffer();
+  }
+  return transparentPixelWebpPromise;
+}
 
 const globalTileStore = globalThis as unknown as {
   __landslideTileCache?: Map<string, Promise<CachedDistrictTileEntry>>;
@@ -201,6 +221,7 @@ async function buildEntry(params: {
     tileIndex,
     legendItems,
     polygons,
+    renderedTiles: new Map(),
   };
 }
 
@@ -280,6 +301,72 @@ export function getStyledTileFeatures(
   }
 
   return result;
+}
+
+export async function renderStyledTileWebp(
+  entry: CachedDistrictTileEntry,
+  z: number,
+  x: number,
+  y: number,
+  classifications: HazardClassificationRule[],
+  hazardAttributeKey: string
+): Promise<Buffer> {
+  const key = `${z}/${x}/${y}`;
+  const cached = entry.renderedTiles.get(key);
+  if (cached) {
+    entry.renderedTiles.delete(key);
+    entry.renderedTiles.set(key, cached);
+    return cached;
+  }
+
+  const feats = getStyledTileFeatures(entry, z, x, y, classifications, hazardAttributeKey);
+  if (feats.length === 0) {
+    return getTransparentPixelWebp();
+  }
+
+  let paths = "";
+  for (let i = 0; i < feats.length; i++) {
+    const f = feats[i];
+    if (f.t !== 3) continue;
+    const rings = f.g as number[][][];
+    if (!rings || rings.length === 0) continue;
+
+    let d = "";
+    for (let r = 0; r < rings.length; r++) {
+      const ring = rings[r];
+      if (ring.length < 3) continue;
+      d += `M${ring[0][0]},${ring[0][1]}`;
+      for (let p = 1; p < ring.length; p++) {
+        d += `L${ring[p][0]},${ring[p][1]}`;
+      }
+      d += "Z";
+    }
+    if (!d) continue;
+
+    const strokeAttrs =
+      f.sw > 0
+        ? ` stroke="${f.sc}" stroke-width="${Math.max(4, f.sw * 8)}" stroke-opacity="${Math.min(1, f.fo + 0.25)}"`
+        : ` shape-rendering="crispEdges"`;
+    paths += `<path d="${d}" fill="${f.fc}" fill-opacity="${f.fo}" fill-rule="evenodd"${strokeAttrs}/>`;
+  }
+
+  if (!paths) {
+    return getTransparentPixelWebp();
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 4096 4096">${paths}</svg>`;
+  const webpBuf = await sharp(Buffer.from(svg), { limitInputPixels: false })
+    .webp({ quality: 82 })
+    .toBuffer();
+
+  entry.renderedTiles.set(key, webpBuf);
+  while (entry.renderedTiles.size > RENDERED_TILE_LRU_LIMIT) {
+    const oldest = entry.renderedTiles.keys().next().value;
+    if (oldest) entry.renderedTiles.delete(oldest);
+    else break;
+  }
+
+  return webpBuf;
 }
 
 export function inspectPointInEntry(

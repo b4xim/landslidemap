@@ -136,7 +136,7 @@ export function AdminShell({
           </div>
         )}
 
-        <nav className="space-y-1 px-2.5">
+        <nav className="space-y-0.5 px-2.5">
           {ADMIN_NAV.filter((item) => admin.roleCode === "SUPER_ADMIN" || !item.superAdminOnly).map(
             (item) => {
               const Icon = item.icon;
@@ -148,7 +148,7 @@ export function AdminShell({
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 title={item.label}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all ${
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
                   active
                     ? "bg-gradient-to-r from-[#25439a] to-[#3b5bdb] text-white shadow-sm"
                     : "text-white/70 hover:bg-white/10 hover:text-white"
@@ -188,7 +188,11 @@ export function AdminShell({
         darkMode ? "admin-dark" : ""
       }`}
     >
-      <aside className={`hidden shrink-0 transition-all lg:block ${collapsed ? "w-16" : "w-64"}`}>
+      <aside
+        className={`sticky top-0 hidden h-dvh shrink-0 overflow-hidden transition-all lg:block ${
+          collapsed ? "w-16" : "w-64"
+        }`}
+      >
         {renderNav(collapsed)}
       </aside>
 
@@ -201,7 +205,7 @@ export function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Straight-lined top admin bar with Dark Mode toggle */}
-        <header className="admin-topbar flex h-16 items-center justify-between border-b border-[#e2e7f5] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="admin-topbar sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#e2e7f5] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

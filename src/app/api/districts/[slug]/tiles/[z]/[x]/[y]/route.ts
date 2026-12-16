@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handleApiError } from "@/lib/http";
 import { getSystemSettings } from "@/services/settings";
 import { DistrictAccessError, resolveAuthorizedDistrictVersion } from "@/services/district-access";
-import { getOrBuildDistrictTileEntry, getStyledTileFeatures } from "@/services/vector-tiles";
+import { getOrBuildDistrictTileEntry, renderStyledTileWebp } from "@/services/vector-tiles";
 
 export async function GET(
   req: NextRequest,
@@ -43,7 +43,7 @@ export async function GET(
       hazardAttributeKey: settings.hazardAttributeKey,
     });
 
-    const features = getStyledTileFeatures(
+    const webpBuffer = await renderStyledTileWebp(
       entry,
       z,
       x,
@@ -52,16 +52,15 @@ export async function GET(
       settings.hazardAttributeKey
     );
 
-    return NextResponse.json(
-      { features },
-      {
-        headers: {
-          "Cache-Control": previewVersionId
-            ? "private, no-store"
-            : "private, max-age=3600",
-        },
-      }
-    );
+    return new NextResponse(new Uint8Array(webpBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": previewVersionId
+          ? "private, no-store"
+          : "private, max-age=86400",
+      },
+    });
   } catch (err) {
     if (err instanceof DistrictAccessError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

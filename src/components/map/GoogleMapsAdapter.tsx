@@ -24,15 +24,6 @@ interface GoogleMapsAdapterProps {
   mapRef: React.RefObject<MapProviderHandle | null>;
 }
 
-interface CompactTileFeature {
-  t: number;
-  g: number[][][] | number[][] | number[];
-  fc: string;
-  fo: number;
-  sc: string;
-  sw: number;
-}
-
 function tileToBbox(x: number, y: number, z: number): [number, number, number, number] {
   const n = Math.pow(2, z);
   const minLng = (x / n) * 360 - 180;
@@ -62,8 +53,7 @@ function GoogleMapInner({
 }: GoogleMapsAdapterProps) {
   const map = useMap();
   const dataLayerRef = useRef<google.maps.Data | null>(null);
-  const tileOverlayRef = useRef<google.maps.MapType | null>(null);
-  const tileAbortRef = useRef<WeakMap<Element, AbortController>>(new WeakMap());
+  const tileOverlayRef = useRef<google.maps.ImageMapType | null>(null);
   const overlayVisibleRef = useRef(overlayVisible);
   overlayVisibleRef.current = overlayVisible;
   const searchMarkerRef = useRef<google.maps.Marker | null>(null);
@@ -155,103 +145,31 @@ function GoogleMapInner({
 
     if (dataset.renderMode === "tiled") {
       dataLayer.setMap(null);
-      const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2);
-      const tilePx = 256;
-      const canvasPx = tilePx * dpr;
-      const scale = canvasPx / 4096;
       const slug = dataset.district.slug;
       const bbox = dataset.metadata.bbox;
-      const query = previewVersionId ? `?previewVersionId=${encodeURIComponent(previewVersionId)}` : "";
+      const versionId = dataset.metadata.versionId;
+      const query = previewVersionId
+        ? `?v=${encodeURIComponent(versionId)}&previewVersionId=${encodeURIComponent(previewVersionId)}`
+        : `?v=${encodeURIComponent(versionId)}`;
 
-      const customTileLayer: google.maps.MapType = {
-        tileSize: new google.maps.Size(tilePx, tilePx),
+      const customTileLayer = new google.maps.ImageMapType({
+        tileSize: new google.maps.Size(256, 256),
         maxZoom: 20,
         minZoom: 0,
         name: "Landslide Hazard Zones",
-        alt: "Landslide Hazard Zones",
-        projection: null,
-        radius: 6378137,
-        getTile(coord, zoom, ownerDocument) {
-          const doc = ownerDocument || document;
-          if (!coord || zoom < 0) {
-            return doc.createElement("div");
-          }
+        getTileUrl(coord, zoom) {
+          if (!coord || zoom < 0) return "";
           const maxCoord = 1 << zoom;
-          if (coord.y < 0 || coord.y >= maxCoord) {
-            return doc.createElement("div");
-          }
+          if (coord.y < 0 || coord.y >= maxCoord) return "";
           const normX = ((coord.x % maxCoord) + maxCoord) % maxCoord;
 
           if (bbox && !bboxesOverlap(tileToBbox(normX, coord.y, zoom), bbox)) {
-            return doc.createElement("div");
+            return "";
           }
 
-          const canvas = doc.createElement("canvas");
-          canvas.width = canvasPx;
-          canvas.height = canvasPx;
-          canvas.style.width = `${tilePx}px`;
-          canvas.style.height = `${tilePx}px`;
-
-          const controller = new AbortController();
-          tileAbortRef.current.set(canvas, controller);
-
-          fetch(`/api/districts/${encodeURIComponent(slug)}/tiles/${zoom}/${normX}/${coord.y}${query}`, {
-            signal: controller.signal,
-          })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((payload: { features?: CompactTileFeature[] } | null) => {
-              if (!payload?.features?.length || controller.signal.aborted) return;
-              const ctx = canvas.getContext("2d");
-              if (!ctx) return;
-
-              ctx.save();
-              ctx.scale(scale, scale);
-
-              for (const feat of payload.features) {
-                if (feat.t !== 3) continue;
-                const rings = feat.g as number[][][];
-                if (!rings || rings.length === 0) continue;
-
-                ctx.beginPath();
-                for (let r = 0; r < rings.length; r++) {
-                  const ring = rings[r];
-                  if (ring.length < 3) continue;
-                  ctx.moveTo(ring[0][0], ring[0][1]);
-                  for (let p = 1; p < ring.length; p++) {
-                    ctx.lineTo(ring[p][0], ring[p][1]);
-                  }
-                  ctx.closePath();
-                }
-
-                ctx.globalAlpha = feat.fo;
-                ctx.fillStyle = feat.fc;
-                ctx.fill("evenodd");
-
-                if (feat.sw > 0) {
-                  ctx.globalAlpha = Math.min(1, feat.fo + 0.25);
-                  ctx.strokeStyle = feat.sc;
-                  ctx.lineWidth = (feat.sw * 16) / Math.max(1, dpr);
-                  ctx.stroke();
-                }
-              }
-
-              ctx.restore();
-            })
-            .catch(() => {
-              // Ignore aborted tile fetches
-            });
-
-          return canvas;
+          return `/api/districts/${encodeURIComponent(slug)}/tiles/${zoom}/${normX}/${coord.y}${query}`;
         },
-        releaseTile(tile) {
-          if (!tile) return;
-          const controller = tileAbortRef.current.get(tile);
-          if (controller) {
-            controller.abort();
-            tileAbortRef.current.delete(tile);
-          }
-        },
-      };
+      });
 
       tileOverlayRef.current = customTileLayer;
       if (overlayVisibleRef.current) {
