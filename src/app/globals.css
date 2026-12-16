@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --bg-canvas: #ffffff;
+  --bg-subtle: #f5f7fc;
+  --bg-ice: #edf1fc;
+
+  --obsidian: #050914;
+  --cobalt-deep: #0b1739;
+  --cobalt-mid: #1a337a;
+  --cobalt-bright: #2b4db3;
+
+  --border-hairline: #e2e7f5;
+  --border-strong: #c7d1eb;
+  --ink-primary: #090d1a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+}
+
+@layer base {
+  html {
+    background-color: #050914;
+    color: var(--ink-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(59, 97, 214, 0.42) transparent;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(37, 67, 154, 0.28) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(37, 67, 154, 0.28);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    transition: background-color 150ms ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(37, 67, 154, 0.52);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+.admin-dark *,
+.bg-orbit-dark *,
+.bg-orbit-hero * {
+  scrollbar-color: rgba(147, 197, 253, 0.28) transparent;
+}
+
+.admin-dark *::-webkit-scrollbar-thumb,
+.bg-orbit-dark *::-webkit-scrollbar-thumb,
+.bg-orbit-hero *::-webkit-scrollbar-thumb {
+  background-color: rgba(147, 197, 253, 0.28);
+}
+
+.admin-dark *::-webkit-scrollbar-thumb:hover,
+.bg-orbit-dark *::-webkit-scrollbar-thumb:hover,
+.bg-orbit-hero *::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(147, 197, 253, 0.52);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-gis {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-orbit-hero {
+  background:
+    radial-gradient(ellipse 80% 70% at 35% 15%, rgba(56, 97, 214, 0.58) 0%, rgba(16, 36, 98, 0.45) 45%, rgba(5, 9, 20, 0.96) 100%),
+    linear-gradient(180deg, #0b1840 0%, #050914 100%);
+}
+
+.bg-orbit-dark {
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0%, rgba(36, 68, 160, 0.35) 0%, rgba(5, 9, 20, 0.98) 75%),
+    #050914;
+}
+
+.bg-orbit-card-wash {
+  background: linear-gradient(155deg, #ffffff 0%, #f3f5fd 55%, #dfe6fb 100%);
+}
+
+/* Admin Console Dark Mode Theme Scope */
+.admin-dark {
+  background-color: #050914 !important;
+  color: #f1f5f9 !important;
+}
+
+.admin-dark .admin-topbar {
+  background-color: rgba(7, 12, 27, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f1f5f9 !important;
+}
+
+.admin-dark main {
+  background-color: #050914 !important;
+}
+
+.admin-dark main .bg-white {
+  background-color: #0b1328 !important;
+  color: #f1f5f9 !important;
+}
+
+.admin-dark main .bg-\[\#f5f7fc\],
+.admin-dark main .bg-\[\#f7f6f2\] {
+  background-color: #101b38 !important;
+  color: #e2e8f0 !important;
+}
+
+.admin-dark main .bg-orbit-card-wash {
+  background: linear-gradient(155deg, #0e1834 0%, #152550 100%) !important;
+  color: #f8fafc !important;
+}
+
+.admin-dark main .border-\[\#e2e7f5\],
+.admin-dark main .border-\[\#cfd8f3\],
+.admin-dark main .border-\[\#dad8d0\],
+.admin-dark main .border-\[\#efede7\],
+.admin-dark main .border-\[\#b8b5aa\],
+.admin-dark main .border-\[\#cbd5e1\] {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.admin-dark main .divide-\[\#efede7\] > :not(:last-child),
+.admin-dark main .divide-\[\#f1f5f9\] > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.admin-dark main .text-\[\#090d1a\],
+.admin-dark main .text-\[\#141c24\] {
+  color: #f8fafc !important;
+}
+
+.admin-dark main .text-\[\#475569\],
+.admin-dark main .text-\[\#43505c\],
+.admin-dark main .text-\[\#334155\] {
+  color: #cbd5e1 !important;
+}
+
+.admin-dark main .text-\[\#64748b\],
+.admin-dark main .text-\[\#66737e\] {
+  color: #94a3b8 !important;
+}
+
+.admin-dark main .text-\[\#25439a\],
+.admin-dark main .text-\[\#143628\] {
+  color: #93c5fd !important;
+}
+
+.admin-dark main input,
+.admin-dark main select,
+.admin-dark main textarea {
+  background-color: #070d1e !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}

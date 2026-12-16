@@ -1,0 +1,28 @@
+# Dependencies & build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & secrets (never commit real keys)
+.env
+.env.*
+!.env.example
+
+# Private GIS datasets, uploads, imports & backups
+storage/
+imports/
+backups/
+*.kml
+*.kmz
+
+# Raw design source assets (cropped assets live in public/images/ & src/app/)
+LOGO/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store

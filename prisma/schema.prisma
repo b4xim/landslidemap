@@ -1,0 +1,512 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// ENUMS
+// -----------------------------------------------------------------------------
+
+enum RoleName {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum TokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum BillingCycle {
+  MONTHLY
+}
+
+enum SubscriptionStatus {
+  CREATED
+  PENDING
+  ACTIVE
+  HALTED
+  CANCELLED
+  EXPIRED
+  PAYMENT_FAILED
+}
+
+enum PaymentStatus {
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum ManualGrantStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum StorageDriver {
+  LOCAL
+}
+
+enum FilePurpose {
+  RAW_KML
+  PROCESSED_GEOJSON
+  PROCESSING_REPORT
+}
+
+enum MapVersionStatus {
+  UPLOADED
+  PROCESSING
+  READY_PREVIEW
+  PUBLISHED
+  ARCHIVED
+  FAILED
+}
+
+enum JobSourceType {
+  DASHBOARD_UPLOAD
+  FOLDER_IMPORT
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum ContentType {
+  ARTICLE
+  AWARENESS
+  SAFETY
+  FAQ
+}
+
+enum AnnouncementSeverity {
+  INFO
+  WARNING
+  UPDATE
+}
+
+enum EnquiryStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+// -----------------------------------------------------------------------------
+// IDENTITY, ROLES & SESSIONS
+// -----------------------------------------------------------------------------
+
+model Role {
+  id          String   @id @default(cuid())
+  code        RoleName @unique
+  name        String
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String?
+  roleCode        RoleName  @default(USER)
+  role            Role      @relation(fields: [roleCode], references: [code], onDelete: Restrict)
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  googleId        String?   @unique
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile           UserProfile?
+  sessions          Session[]
+  tokens            VerificationToken[]
+  subscriptions     Subscription[]
+  payments          Payment[]
+  manualGrants      ManualSubscriptionGrant[] @relation("UserManualGrants")
+  grantedManuals    ManualSubscriptionGrant[] @relation("AdminGrantedManuals")
+  revokedManuals    ManualSubscriptionGrant[] @relation("AdminRevokedManuals")
+  createdVersions   MapVersion[]              @relation("VersionCreatedBy")
+  publishedVersions MapVersion[]              @relation("VersionPublishedBy")
+  authoredContents  Content[]
+  enquiries         SupportEnquiry[]
+  auditLogs         AuditLog[]
+  updatedSettings   SystemSettings[]
+
+  @@index([roleCode])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model UserProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName         String
+  phone            String?
+  organization     String?
+  districtInterest String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      TokenType
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+// -----------------------------------------------------------------------------
+// SUBSCRIPTIONS, RAZORPAY BILLING & MANUAL GRANTS
+// -----------------------------------------------------------------------------
+
+model SubscriptionPlan {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  name           String
+  description    String
+  pricePaise     Int          // 199900 => ₹1,999.00
+  currency       String       @default("INR")
+  billingCycle   BillingCycle @default(MONTHLY)
+  razorpayPlanId String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  userId                 String
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId                 String
+  plan                   SubscriptionPlan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  razorpaySubscriptionId String?            @unique
+  razorpayCustomerId     String?
+  shortUrl               String?
+  status                 SubscriptionStatus @default(CREATED)
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelAtCycleEnd       Boolean            @default(false)
+  cancelledAt            DateTime?
+  endedAt                DateTime?
+  lastPaymentStatus      String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  payments Payment[]
+
+  @@index([userId, status])
+  @@index([currentPeriodEnd])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId    String?
+  subscription      Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  razorpayPaymentId String?       @unique
+  razorpayOrderId   String?
+  razorpayInvoiceId String?
+  amountPaise       Int
+  currency          String        @default("INR")
+  gateway           String        @default("RAZORPAY")
+  method            String?
+  status            PaymentStatus
+  paidAt            DateTime?
+  failureReason     String?
+  notes             Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, paidAt])
+}
+
+model ManualSubscriptionGrant {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation("UserManualGrants", fields: [userId], references: [id], onDelete: Cascade)
+  grantedById  String
+  grantedBy    User              @relation("AdminGrantedManuals", fields: [grantedById], references: [id], onDelete: Restrict)
+  startsAt     DateTime          @default(now())
+  expiresAt    DateTime
+  reason       String
+  status       ManualGrantStatus @default(ACTIVE)
+  revokedAt    DateTime?
+  revokedById  String?
+  revokedBy    User?             @relation("AdminRevokedManuals", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokeReason String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([userId, status, expiresAt])
+}
+
+model WebhookEvent {
+  id              String    @id @default(cuid())
+  provider        String    @default("RAZORPAY")
+  externalEventId String    @unique
+  eventType       String
+  signatureValid  Boolean
+  status          String    @default("RECEIVED") // RECEIVED | PROCESSED | FAILED | IGNORED
+  errorMessage    String?
+  payload         Json
+  processedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([eventType, createdAt])
+}
+
+// -----------------------------------------------------------------------------
+// GIS, DISTRICTS, KML/GEOJSON VERSIONS & PRIVATE STORAGE
+// -----------------------------------------------------------------------------
+
+model District {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  slug            String   @unique
+  code            String   @unique
+  displayOrder    Int      @unique
+  centerLat       Float
+  centerLng       Float
+  defaultZoom     Int      @default(10)
+  isPublished     Boolean  @default(false)
+  activeDatasetId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  datasets MapDataset[]
+}
+
+model MapDataset {
+  id                 String   @id @default(cuid())
+  districtId         String
+  district           District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  title              String
+  description        String?
+  sourceAttribution  String?
+  isPrimary          Boolean  @default(true)
+  publishedVersionId String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  versions MapVersion[]
+
+  @@index([districtId, isPrimary])
+}
+
+model StoredFile {
+  id               String        @id @default(cuid())
+  driver           StorageDriver @default(LOCAL)
+  storageKey       String        @unique
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  purpose          FilePurpose
+  createdAt        DateTime      @default(now())
+
+  kmlVersions     MapVersion[] @relation("VersionKmlFile")
+  geojsonVersions MapVersion[] @relation("VersionGeojsonFile")
+  reportVersions  MapVersion[] @relation("VersionReportFile")
+}
+
+model MapVersion {
+  id               String           @id @default(cuid())
+  datasetId        String
+  dataset          MapDataset       @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  versionNumber    Int
+  status           MapVersionStatus @default(UPLOADED)
+  sourceInfo       String?
+  notes            String?
+  publicationDate  DateTime?
+  publishedAt      DateTime?
+  publishedById    String?
+  publishedBy      User?            @relation("VersionPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  createdById      String?
+  createdBy        User?            @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  featureCount     Int              @default(0)
+  bboxMinLng       Float?
+  bboxMinLat       Float?
+  bboxMaxLng       Float?
+  bboxMaxLat       Float?
+  attributeKeys    String[]         @default([])
+  distinctValues   Json?
+  simplification   Boolean          @default(false)
+  processingError  String?
+  kmlFileId        String
+  kmlFile          StoredFile       @relation("VersionKmlFile", fields: [kmlFileId], references: [id], onDelete: Restrict)
+  geojsonFileId    String?
+  geojsonFile      StoredFile?      @relation("VersionGeojsonFile", fields: [geojsonFileId], references: [id], onDelete: SetNull)
+  reportFileId     String?
+  reportFile       StoredFile?      @relation("VersionReportFile", fields: [reportFileId], references: [id], onDelete: SetNull)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  jobs ProcessingJob[]
+
+  @@unique([datasetId, versionNumber])
+  @@index([status])
+  @@index([datasetId, status])
+}
+
+model ProcessingJob {
+  id         String        @id @default(cuid())
+  versionId  String
+  version    MapVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  sourceType JobSourceType
+  sourcePath String?
+  status     JobStatus     @default(QUEUED)
+  attempts   Int           @default(0)
+  error      String?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model HazardClassification {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  label       String
+  description String?
+  matchValues String[] @default([])
+  fillColor   String
+  strokeColor String
+  fillOpacity Float    @default(0.45)
+  strokeWidth Float    @default(1.5)
+  sortOrder   Int      @default(0)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+// -----------------------------------------------------------------------------
+// CONTENT, ANNOUNCEMENTS, SUPPORT, SYSTEM SETTINGS & AUDIT LOGS
+// -----------------------------------------------------------------------------
+
+model Content {
+  id           String      @id @default(cuid())
+  type         ContentType
+  slug         String      @unique
+  title        String
+  summary      String?
+  bodyMarkdown String
+  isPublished  Boolean     @default(false)
+  sortOrder    Int         @default(0)
+  authorId     String?
+  author       User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  publishedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([type, isPublished, sortOrder])
+}
+
+model Announcement {
+  id          String               @id @default(cuid())
+  title       String
+  body        String
+  severity    AnnouncementSeverity @default(INFO)
+  isPublished Boolean              @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model SupportEnquiry {
+  id         String        @id @default(cuid())
+  userId     String?
+  user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name       String
+  email      String
+  subject    String
+  message    String
+  status     EnquiryStatus @default(OPEN)
+  adminNotes String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model SystemSettings {
+  id                  String   @id @default("singleton")
+  siteName            String   @default("Landslide Map")
+  logoUrl             String?
+  supportEmail        String   @default("landslidemap@gmail.com")
+  supportPhone        String?
+  supportDetails      String?
+  siteDescription     String   @default("District-wise landslide hazard mapping platform for Kerala.")
+  mapProvider         String   @default("google")
+  defaultCenterLat    Float    @default(10.5276)
+  defaultCenterLng    Float    @default(76.2144)
+  defaultZoom         Int      @default(7)
+  hazardAttributeKey  String   @default("hazard_level")
+  maintenanceMode     Boolean  @default(false)
+  maintenanceMessage  String   @default("Landslide Map is currently undergoing scheduled maintenance. Please check back shortly.")
+  registrationEnabled Boolean  @default(true)
+  googleOAuthEnabled  Boolean  @default(true)
+  updatedById         String?
+  updatedBy           User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt           DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([actorId, createdAt])
+}
