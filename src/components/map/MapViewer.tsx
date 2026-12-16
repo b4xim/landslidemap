@@ -561,8 +561,8 @@ export function MapViewer({
         )}
 
         {/* 3. Main Workspace: Map Canvas + Atmospheric Midnight Inspector */}
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-          <div className="relative h-[62dvh] min-h-[380px] flex-1 bg-[#060b19] sm:h-[68dvh] lg:h-auto">
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <div className="relative h-[62dvh] min-h-[400px] flex-1 bg-[#060b19] sm:h-[68dvh] lg:h-auto">
             <GoogleMapsAdapter
               dataset={dataset}
               selectedDistrict={currentDistrictSummary ?? null}
@@ -765,41 +765,6 @@ export function MapViewer({
                   </div>
                 )}
               </div>
-            )}
-          </div>
-
-          {/* Mobile Compact Legend Below Map */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#071029]/95 px-3.5 py-2.5 lg:hidden">
-            <span className="font-mono-gis text-[10px] uppercase tracking-[0.16em] text-[#93c5fd]">
-              Hazard Legend
-            </span>
-            {isAlappuzhaGreenZone ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" />
-                Green Zone
-              </span>
-            ) : (
-              <ul className="flex flex-wrap items-center gap-1.5">
-                {(dataset?.legendItems && dataset.legendItems.length > 0
-                  ? dataset.legendItems
-                  : [
-                      { label: "High", color: "#ef4444" },
-                      { label: "Moderate", color: "#f59e0b" },
-                      { label: "Low", color: "#22c55e" },
-                    ]
-                ).map((item) => (
-                  <li
-                    key={item.label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1"
-                  >
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-[11px] font-medium text-white/90">{item.label}</span>
-                  </li>
-                ))}
-              </ul>
             )}
           </div>
 
@@ -1148,6 +1113,41 @@ export function MapViewer({
             </div>
           </aside>
         </div>
+      </div>
+
+      {/* Mobile Compact Legend Below Map Card */}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#4f74e3]/30 bg-[#070e22]/90 px-3.5 py-2.5 shadow-[0_12px_36px_rgba(3,7,18,0.45)] backdrop-blur-xl lg:hidden">
+        <span className="font-mono-gis text-[10px] uppercase tracking-[0.16em] text-[#93c5fd]">
+          Hazard Legend
+        </span>
+        {isAlappuzhaGreenZone ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" />
+            Green Zone
+          </span>
+        ) : (
+          <ul className="flex flex-wrap items-center gap-1.5">
+            {(dataset?.legendItems && dataset.legendItems.length > 0
+              ? dataset.legendItems
+              : [
+                  { label: "High", color: "#ef4444" },
+                  { label: "Moderate", color: "#f59e0b" },
+                  { label: "Low", color: "#22c55e" },
+                ]
+            ).map((item) => (
+              <li
+                key={item.label}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1"
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span className="text-[11px] font-medium text-white/90">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </APIProvider>
   );
