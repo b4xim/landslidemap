@@ -26,9 +26,14 @@ interface GoogleMapsAdapterProps {
   searchMarker: SelectedLocationMarker | null;
   userLocation: UserLocationState | null;
   measureActive: boolean;
+  measureMode: "distance" | "circle";
   measurePoints: Array<{ lat: number; lng: number }>;
   measureClosed: boolean;
+  circleCenter: { lat: number; lng: number } | null;
+  circleRadiusMeters: number;
   onAddMeasurePoint: (pt: { lat: number; lng: number }) => void;
+  onSetCircleCenter: (pt: { lat: number; lng: number }) => void;
+  onUpdateCircle: (center: { lat: number; lng: number }, radiusMeters: number) => void;
   onSelectPolygon: (info: SelectedPolygonInfo | null) => void;
   mapRef: React.RefObject<MapProviderHandle | null>;
   skipDatasetFitRef?: React.MutableRefObject<boolean>;
@@ -60,9 +65,14 @@ function GoogleMapInner({
   searchMarker,
   userLocation,
   measureActive,
+  measureMode,
   measurePoints,
   measureClosed,
+  circleCenter,
+  circleRadiusMeters,
   onAddMeasurePoint,
+  onSetCircleCenter,
+  onUpdateCircle,
   onSelectPolygon,
   mapRef,
   skipDatasetFitRef,
@@ -76,12 +86,29 @@ function GoogleMapInner({
   overlayVisibleRef.current = overlayVisible;
   const measureActiveRef = useRef(measureActive);
   measureActiveRef.current = measureActive;
+  const measureModeRef = useRef(measureMode);
+  measureModeRef.current = measureMode;
+  const circleCenterRef = useRef(circleCenter);
+  circleCenterRef.current = circleCenter;
+  const onMeasureTapRef = useRef<(pt: { lat: number; lng: number }) => void>(() => {});
+  onMeasureTapRef.current = (pt) => {
+    if (measureModeRef.current === "circle") {
+      if (!circleCenterRef.current) {
+        onSetCircleCenter(pt);
+      }
+    } else {
+      onAddMeasurePoint(pt);
+    }
+  };
   const searchMarkerRef = useRef<google.maps.Marker | null>(null);
   const userMarkerRef = useRef<google.maps.Marker | null>(null);
   const accuracyCircleRef = useRef<google.maps.Circle | null>(null);
   const measureLineRef = useRef<google.maps.Polyline | null>(null);
   const measurePolyRef = useRef<google.maps.Polygon | null>(null);
   const measureMarkersRef = useRef<google.maps.Marker[]>([]);
+  const measureCircleRef = useRef<google.maps.Circle | null>(null);
+  const measureCircleCenterMarkerRef = useRef<google.maps.Marker | null>(null);
+  const suppressCircleSyncRef = useRef(false);
   const measureClickRef = useRef<google.maps.MapsEventListener | null>(null);
   const clickListenerRef = useRef<google.maps.MapsEventListener | null>(null);
   const mapClickListenerRef = useRef<google.maps.MapsEventListener | null>(null);
@@ -275,7 +302,7 @@ function GoogleMapInner({
         (event: google.maps.Data.MouseEvent) => {
           if (measureActiveRef.current) {
             if (event.latLng) {
-              onAddMeasurePoint({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+              onMeasureTapRef.current({ lat: event.latLng.lat(), lng: event.latLng.lng() });
             }
             return;
           }
@@ -409,7 +436,7 @@ function GoogleMapInner({
       (event: google.maps.Data.MouseEvent) => {
         if (measureActiveRef.current) {
           if (event.latLng) {
-            onAddMeasurePoint({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+            onMeasureTapRef.current({ lat: event.latLng.lat(), lng: event.latLng.lng() });
           }
           return;
         }
@@ -525,12 +552,15 @@ function GoogleMapInner({
       measureClickRef.current = null;
     }
 
-    map.setOptions({ draggableCursor: measureActive ? "crosshair" : null });
+    map.setOptions({
+      draggableCursor:
+        measureActive && (measureMode === "distance" || !circleCenter) ? "crosshair" : null,
+    });
 
     if (measureActive) {
       measureClickRef.current = map.addListener("click", (e: google.maps.MapMouseEvent) => {
         if (!e.latLng) return;
-        onAddMeasurePoint({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+        onMeasureTapRef.current({ lat: e.latLng.lat(), lng: e.latLng.lng() });
       });
     }
 
@@ -541,7 +571,7 @@ function GoogleMapInner({
         measureClickRef.current = null;
       }
     };
-  }, [map, measureActive, onAddMeasurePoint]);
+  }, [map, measureActive, measureMode, circleCenter]);
 
   // Measure Tool Polyline, Optional Closed Polygon & Vertex Nodes
   useEffect(() => {
@@ -610,6 +640,97 @@ function GoogleMapInner({
       for (const m of measureMarkersRef.current) m.setMap(null);
     };
   }, [map, measurePoints, measureClosed]);
+
+  // Measure Tool Circle Mode (Editable / Draggable Radius Circle)
+  useEffect(() => {
+    if (!map) return;
+
+    if (!circleCenter || measureMode !== "circle") {
+      if (measureCircleRef.current) {
+        measureCircleRef.current.setMap(null);
+        measureCircleRef.current = null;
+      }
+      if (measureCircleCenterMarkerRef.current) {
+        measureCircleCenterMarkerRef.current.setMap(null);
+        measureCircleCenterMarkerRef.current = null;
+      }
+      return;
+    }
+
+    if (!measureCircleRef.current) {
+      const circle = new google.maps.Circle({
+        map,
+        center: circleCenter,
+        radius: circleRadiusMeters,
+        editable: true,
+        draggable: true,
+        fillColor: "#38bdf8",
+        fillOpacity: 0.16,
+        strokeColor: "#38bdf8",
+        strokeOpacity: 0.95,
+        strokeWeight: 2,
+        zIndex: 1100,
+      });
+
+      const centerMarker = new google.maps.Marker({
+        map,
+        position: circleCenter,
+        clickable: false,
+        zIndex: 1101,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 5,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+          strokeColor: "#25439a",
+          strokeWeight: 2.5,
+        },
+      });
+
+      const emitChange = () => {
+        if (suppressCircleSyncRef.current) return;
+        const c = circle.getCenter();
+        const r = circle.getRadius();
+        if (!c || !Number.isFinite(r)) return;
+        const nextCenter = { lat: c.lat(), lng: c.lng() };
+        centerMarker.setPosition(nextCenter);
+        onUpdateCircle(nextCenter, Math.max(1, Math.round(r)));
+      };
+
+      const radiusListener = circle.addListener("radius_changed", emitChange);
+      const centerListener = circle.addListener("center_changed", emitChange);
+
+      measureCircleRef.current = circle;
+      measureCircleCenterMarkerRef.current = centerMarker;
+
+      return () => {
+        google.maps.event.removeListener(radiusListener);
+        google.maps.event.removeListener(centerListener);
+        circle.setMap(null);
+        centerMarker.setMap(null);
+        measureCircleRef.current = null;
+        measureCircleCenterMarkerRef.current = null;
+      };
+    }
+
+    // Sync typed radius or external center changes without feedback loop
+    const existing = measureCircleRef.current;
+    const curC = existing.getCenter();
+    const curR = existing.getRadius();
+    suppressCircleSyncRef.current = true;
+    if (
+      !curC ||
+      Math.abs(curC.lat() - circleCenter.lat) > 1e-6 ||
+      Math.abs(curC.lng() - circleCenter.lng) > 1e-6
+    ) {
+      existing.setCenter(circleCenter);
+      measureCircleCenterMarkerRef.current?.setPosition(circleCenter);
+    }
+    if (Math.abs(curR - circleRadiusMeters) > 0.5) {
+      existing.setRadius(circleRadiusMeters);
+    }
+    suppressCircleSyncRef.current = false;
+  }, [map, measureMode, circleCenter, circleRadiusMeters, onUpdateCircle]);
 
   return null;
 }

@@ -82,13 +82,29 @@ export function MapViewer({
   const [userKmlOverlay, setUserKmlOverlay] = useState<UserKmlOverlay | null>(null);
   const [userKmlError, setUserKmlError] = useState<string | null>(null);
   const [measureActive, setMeasureActive] = useState(false);
+  const [measureMode, setMeasureMode] = useState<"distance" | "circle">("distance");
   const [measurePoints, setMeasurePoints] = useState<Array<{ lat: number; lng: number }>>([]);
   const [measureClosed, setMeasureClosed] = useState(false);
+  const [circleCenter, setCircleCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [circleRadiusMeters, setCircleRadiusMeters] = useState<number>(500);
+  const [circleUnit, setCircleUnit] = useState<"m" | "km">("m");
 
   const handleAddMeasurePoint = useCallback((pt: { lat: number; lng: number }) => {
     setMeasurePoints((prev) => [...prev, pt]);
     setMeasureClosed(false);
   }, []);
+
+  const handleSetCircleCenter = useCallback((pt: { lat: number; lng: number }) => {
+    setCircleCenter(pt);
+  }, []);
+
+  const handleUpdateCircle = useCallback(
+    (center: { lat: number; lng: number }, radiusMeters: number) => {
+      setCircleCenter(center);
+      setCircleRadiusMeters(radiusMeters);
+    },
+    []
+  );
 
   const handleSelectPolygon = useCallback((info: SelectedPolygonInfo | null) => {
     setSelectedPolygon(info);
@@ -337,6 +353,8 @@ export function MapViewer({
   const isAlappuzhaGreenZone = selectedSlug === "alappuzha" && !dataset && !loadingDataset;
   const measureDistanceMeters = computeGeodesicDistanceMeters(measurePoints, measureClosed);
   const measureAreaSqMeters = measureClosed ? computeGeodesicAreaSqMeters(measurePoints) : 0;
+  const circleAreaSqMeters = Math.PI * circleRadiusMeters * circleRadiusMeters;
+  const circleCircumferenceMeters = 2 * Math.PI * circleRadiusMeters;
 
   if (!googleMapsApiKey) {
     return (
@@ -482,20 +500,6 @@ export function MapViewer({
                 <span className="hidden xl:inline">Upload KML</span>
               </button>
 
-              {/* Mobile Inspector Trigger (swapped with Upload KML) */}
-              <button
-                type="button"
-                onClick={() => setMobilePanelOpen((o) => !o)}
-                className="relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/[0.12] lg:hidden"
-                title="Zone inspector & legend"
-              >
-                <SlidersHorizontal className="h-4 w-4 text-[#93c5fd]" />
-                <span className="hidden sm:inline">Inspector</span>
-                {selectedPolygon && (
-                  <span className="h-2 w-2 rounded-full bg-[#60a5fa] shadow-[0_0_8px_#60a5fa]" />
-                )}
-              </button>
-
               <button
                 type="button"
                 onClick={() => setMeasureActive((m) => !m)}
@@ -584,9 +588,14 @@ export function MapViewer({
               searchMarker={searchMarker}
               userLocation={userLocation}
               measureActive={measureActive}
+              measureMode={measureMode}
               measurePoints={measurePoints}
               measureClosed={measureClosed}
+              circleCenter={circleCenter}
+              circleRadiusMeters={circleRadiusMeters}
               onAddMeasurePoint={handleAddMeasurePoint}
+              onSetCircleCenter={handleSetCircleCenter}
+              onUpdateCircle={handleUpdateCircle}
               onSelectPolygon={handleSelectPolygon}
               mapRef={mapRef}
               skipDatasetFitRef={skipDatasetFitRef}
@@ -596,70 +605,184 @@ export function MapViewer({
             {measureActive && (
               <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center">
                 <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl border border-sky-400/40 bg-[#071029]/92 px-3.5 py-2 text-xs text-white shadow-[0_14px_40px_rgba(3,7,18,0.6)] backdrop-blur-xl">
-                  <div className="flex items-center gap-2">
-                    <Ruler className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-                    {measurePoints.length === 0 ? (
-                      <span className="text-white/80">Click or tap map points to measure</span>
-                    ) : measurePoints.length === 1 ? (
-                      <span className="text-white/80">Add next point to measure distance</span>
-                    ) : (
-                      <span className="font-mono-gis font-semibold text-white">
-                        {formatMeasureDistance(measureDistanceMeters)}
-                        {measureClosed && measurePoints.length >= 3 && (
-                          <span className="ml-2 text-sky-300">
-                            • Area: {formatMeasureArea(measureAreaSqMeters)}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {measurePoints.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMeasureClosed(false);
-                          setMeasurePoints((prev) => prev.slice(0, -1));
-                        }}
-                        className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
-                      >
-                        Undo
-                      </button>
-                    )}
-                    {measurePoints.length >= 3 && !measureClosed && (
-                      <button
-                        type="button"
-                        onClick={() => setMeasureClosed(true)}
-                        className="rounded-lg border border-sky-400/40 bg-sky-500/20 px-2 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/30"
-                      >
-                        Close Area
-                      </button>
-                    )}
-                    {measurePoints.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMeasurePoints([]);
-                          setMeasureClosed(false);
-                        }}
-                        className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
-                      >
-                        Clear
-                      </button>
-                    )}
+                  {/* Mode Switcher: Distance vs Circle */}
+                  <div className="flex items-center rounded-lg border border-white/15 bg-white/[0.06] p-0.5 text-[11px]">
                     <button
                       type="button"
-                      onClick={() => {
-                        setMeasureActive(false);
-                        setMeasurePoints([]);
-                        setMeasureClosed(false);
-                      }}
-                      className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#060b19] hover:bg-[#dbeafe]"
+                      onClick={() => setMeasureMode("distance")}
+                      className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                        measureMode === "distance"
+                          ? "bg-sky-500/30 text-sky-100"
+                          : "text-white/65 hover:text-white"
+                      }`}
                     >
-                      Done
+                      Distance
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMeasureMode("circle")}
+                      className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                        measureMode === "circle"
+                          ? "bg-sky-500/30 text-sky-100"
+                          : "text-white/65 hover:text-white"
+                      }`}
+                    >
+                      Circle
                     </button>
                   </div>
+
+                  {measureMode === "distance" ? (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <Ruler className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                        {measurePoints.length === 0 ? (
+                          <span className="text-white/80">Click or tap map points to measure</span>
+                        ) : measurePoints.length === 1 ? (
+                          <span className="text-white/80">Add next point to measure distance</span>
+                        ) : (
+                          <span className="font-mono-gis font-semibold text-white">
+                            {formatMeasureDistance(measureDistanceMeters)}
+                            {measureClosed && measurePoints.length >= 3 && (
+                              <span className="ml-2 text-sky-300">
+                                • Area: {formatMeasureArea(measureAreaSqMeters)}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {measurePoints.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMeasureClosed(false);
+                              setMeasurePoints((prev) => prev.slice(0, -1));
+                            }}
+                            className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                          >
+                            Undo
+                          </button>
+                        )}
+                        {measurePoints.length >= 3 && !measureClosed && (
+                          <button
+                            type="button"
+                            onClick={() => setMeasureClosed(true)}
+                            className="rounded-lg border border-sky-400/40 bg-sky-500/20 px-2 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/30"
+                          >
+                            Close Area
+                          </button>
+                        )}
+                        {measurePoints.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMeasurePoints([]);
+                              setMeasureClosed(false);
+                            }}
+                            className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                          >
+                            Clear
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMeasureActive(false);
+                            setMeasurePoints([]);
+                            setMeasureClosed(false);
+                            setCircleCenter(null);
+                          }}
+                          className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#060b19] hover:bg-[#dbeafe]"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {!circleCenter ? (
+                        <span className="text-white/80">
+                          Tap map to place circle center, then drag handle or enter radius
+                        </span>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="flex items-center gap-1.5 text-[11px] text-white/80">
+                            <span>Radius:</span>
+                            <input
+                              type="number"
+                              min={1}
+                              step={circleUnit === "km" ? "0.1" : "10"}
+                              value={
+                                circleUnit === "km"
+                                  ? Number((circleRadiusMeters / 1000).toFixed(2))
+                                  : Math.round(circleRadiusMeters)
+                              }
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                if (Number.isFinite(val) && val > 0) {
+                                  setCircleRadiusMeters(
+                                    circleUnit === "km" ? Math.round(val * 1000) : Math.round(val)
+                                  );
+                                }
+                              }}
+                              className="w-20 rounded-lg border border-white/20 bg-white/10 px-2 py-1 font-mono-gis text-xs text-white focus:border-sky-400 focus:outline-none"
+                            />
+                          </label>
+                          <div className="flex rounded-lg border border-white/15 bg-white/[0.06] p-0.5 text-[10px]">
+                            <button
+                              type="button"
+                              onClick={() => setCircleUnit("m")}
+                              className={`rounded px-1.5 py-0.5 font-medium ${
+                                circleUnit === "m" ? "bg-white text-[#060b19]" : "text-white/70"
+                              }`}
+                            >
+                              m
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCircleUnit("km")}
+                              className={`rounded px-1.5 py-0.5 font-medium ${
+                                circleUnit === "km" ? "bg-white text-[#060b19]" : "text-white/70"
+                              }`}
+                            >
+                              km
+                            </button>
+                          </div>
+                          <span className="font-mono-gis text-[11px] text-sky-300">
+                            Area: {formatMeasureArea(circleAreaSqMeters)}
+                          </span>
+                          <span className="hidden font-mono-gis text-[11px] text-white/65 sm:inline">
+                            • Perim: {formatMeasureDistance(circleCircumferenceMeters)}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-1.5">
+                        {circleCenter && (
+                          <button
+                            type="button"
+                            onClick={() => setCircleCenter(null)}
+                            className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+                          >
+                            Clear
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMeasureActive(false);
+                            setMeasurePoints([]);
+                            setMeasureClosed(false);
+                            setCircleCenter(null);
+                          }}
+                          className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#060b19] hover:bg-[#dbeafe]"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -1126,39 +1249,54 @@ export function MapViewer({
         </div>
       </div>
 
-      {/* Mobile Compact Legend Below Map Card */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#4f74e3]/30 bg-[#070e22]/90 px-3.5 py-2.5 shadow-[0_12px_36px_rgba(3,7,18,0.45)] backdrop-blur-xl lg:hidden">
-        <span className="font-mono-gis text-[10px] uppercase tracking-[0.16em] text-[#93c5fd]">
-          Hazard Legend
-        </span>
-        {isAlappuzhaGreenZone ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" />
-            Green Zone
+      {/* Mobile Compact Legend Below Map Card + Inspector Button */}
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-[#4f74e3]/30 bg-[#070e22]/90 px-3.5 py-2.5 shadow-[0_12px_36px_rgba(3,7,18,0.45)] backdrop-blur-xl lg:hidden">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-mono-gis text-[10px] uppercase tracking-[0.16em] text-[#93c5fd]">
+            Hazard Legend
           </span>
-        ) : (
-          <ul className="flex flex-wrap items-center gap-1.5">
-            {(dataset?.legendItems && dataset.legendItems.length > 0
-              ? dataset.legendItems
-              : [
-                  { label: "High", color: "#ef4444" },
-                  { label: "Moderate", color: "#f59e0b" },
-                  { label: "Low", color: "#22c55e" },
-                ]
-            ).map((item) => (
-              <li
-                key={item.label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1"
-              >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="text-[11px] font-medium text-white/90">{item.label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+          {isAlappuzhaGreenZone ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" />
+              Green Zone
+            </span>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-1.5">
+              {(dataset?.legendItems && dataset.legendItems.length > 0
+                ? dataset.legendItems
+                : [
+                    { label: "High", color: "#ef4444" },
+                    { label: "Moderate", color: "#f59e0b" },
+                    { label: "Low", color: "#22c55e" },
+                  ]
+              ).map((item) => (
+                <li
+                  key={item.label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1"
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-[11px] font-medium text-white/90">{item.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobilePanelOpen((o) => !o)}
+          className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-white transition-colors hover:bg-white/[0.15]"
+          title="Zone inspector & legend"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#93c5fd]" />
+          <span>Inspector</span>
+          {selectedPolygon && (
+            <span className="h-2 w-2 rounded-full bg-[#60a5fa] shadow-[0_0_8px_#60a5fa]" />
+          )}
+        </button>
       </div>
     </APIProvider>
   );
