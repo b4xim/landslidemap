@@ -157,16 +157,20 @@ export default async function HomePage() {
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-12 sm:items-stretch">
                   {/* Exact 3:4 portrait aspect ratio matching 864x1152 image */}
                   <div className="mx-auto w-full max-w-[300px] sm:col-span-8 sm:max-w-none">
-                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/12 bg-[#060b1c]">
+                    <Link
+                      href="/map"
+                      aria-label="Open Kerala Interactive Hazard Map"
+                      className="group relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/12 bg-[#060b1c] transition-colors hover:border-[#60a5fa]/50"
+                    >
                       <Image
                         src="/images/kerala-hazard-hero-cobalt.jpg"
                         alt="Kerala cartographic terrain map showing landslide hazard zone overlays"
                         fill
                         priority
                         sizes="(max-width: 640px) 300px, 380px"
-                        className="object-cover object-center"
+                        className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
                       />
-                    </div>
+                    </Link>
                   </div>
 
                   {/* Card Side Panel on desktop, compact row on mobile */}
@@ -186,18 +190,6 @@ export default async function HomePage() {
                           <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" /> Low
                         </span>
                       </div>
-                    </div>
-
-                    <div className="hidden rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] text-white/70 sm:block">
-                      <p className="font-mono-gis text-[10px] uppercase tracking-wider text-white/50">
-                        Viewer Tools
-                      </p>
-                      <ul className="mt-2 space-y-1.5 text-white/80">
-                        <li>• District Bounding Fit</li>
-                        <li>• Place &amp; Lat/Lng Search</li>
-                        <li>• Satellite &amp; Road Layers</li>
-                        <li>• My Location GPS</li>
-                      </ul>
                     </div>
 
                     <p className="hidden font-mono-gis text-[10px] uppercase tracking-wider text-[#93c5fd]/75 sm:block">
