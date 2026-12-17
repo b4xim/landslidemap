@@ -256,7 +256,7 @@ export function UnifiedSearchBar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
-          placeholder="Search town, village, address, or lat, lng (e.g. 10.8505, 76.2711)"
+          placeholder="Search location"
           aria-label="Search location or coordinates"
           className="h-full w-full bg-transparent px-3 text-sm text-white placeholder:text-white/45 focus:outline-none"
         />
