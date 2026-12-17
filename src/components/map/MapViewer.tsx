@@ -204,9 +204,7 @@ export function MapViewer({
   async function detectDistrictForCoordinates(
     lat: number,
     lng: number
-  ): Promise<{ district: DistrictSummary | null; debugNote?: string }> {
-    let geocoderNote: string | undefined;
-
+  ): Promise<DistrictSummary | null> {
     if (typeof window !== "undefined" && window.google?.maps) {
       try {
         let GeocoderCtor = window.google.maps.Geocoder;
@@ -226,14 +224,13 @@ export function MapViewer({
                 c.types.includes("administrative_area_level_1")
               )
             );
-            if (
-              admin1Components.length > 0 &&
-              !admin1Components.some((c) => c.long_name.toLowerCase() === "kerala")
-            ) {
-              return {
-                district: null,
-                debugNote: `Geocoder state: ${admin1Components[0]?.long_name || "unknown"}`,
-              };
+            const isKeralaState = admin1Components.some((c) => {
+              const long = c.long_name.toLowerCase();
+              const short = c.short_name.toLowerCase();
+              return long === "kerala" || long === "keralam" || short === "kl";
+            });
+            if (admin1Components.length > 0 && !isKeralaState) {
+              return null;
             }
 
             const priorityTypes = [
@@ -248,7 +245,7 @@ export function MapViewer({
                   const matched =
                     matchKeralaDistrictByName(comp.long_name, initialDistricts) ||
                     matchKeralaDistrictByName(comp.short_name, initialDistricts);
-                  if (matched) return { district: matched };
+                  if (matched) return matched;
                 }
               }
             }
@@ -257,33 +254,17 @@ export function MapViewer({
               if (!res.formatted_address) continue;
               for (const part of res.formatted_address.split(",")) {
                 const matched = matchKeralaDistrictByName(part, initialDistricts);
-                if (matched) return { district: matched };
+                if (matched) return matched;
               }
             }
-
-            const admin2 = results[0]?.address_components?.find((c) =>
-              c.types.includes("administrative_area_level_2")
-            )?.long_name;
-            geocoderNote = `Geocoder returned no match (admin2: ${admin2 || "none"})`;
-          } else {
-            geocoderNote = "Geocoder returned 0 results";
           }
-        } else {
-          geocoderNote = "Geocoder library unavailable";
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        geocoderNote = `Geocoder error: ${msg}`;
         console.warn("[MyLocation] Geocoder fallback to bbox:", err);
       }
-    } else {
-      geocoderNote = "Google Maps SDK not loaded";
     }
 
-    return {
-      district: findDistrictByBbox(lat, lng, initialDistricts),
-      debugNote: geocoderNote,
-    };
+    return findDistrictByBbox(lat, lng, initialDistricts);
   }
 
   function handleMyLocation() {
@@ -308,38 +289,15 @@ export function MapViewer({
         });
         mapRef.current?.panTo(latitude, longitude, 15);
 
-        const { district: detectedDistrict, debugNote } =
-          await detectDistrictForCoordinates(latitude, longitude);
+        const detectedDistrict = await detectDistrictForCoordinates(latitude, longitude);
         if (detectedDistrict && detectedDistrict.slug !== selectedSlug) {
           skipDatasetFitRef.current = true;
           handleDistrictChange(detectedDistrict.slug);
           setGeoStatus(
-            [
-              accuracy && accuracy > 1000
-                ? `Switched to ${detectedDistrict.name} district (low GPS accuracy ~${Math.round(accuracy)} m).`
-                : `Detected ${detectedDistrict.name} district — hazard overlay updated.`,
-              debugNote,
-            ]
-              .filter(Boolean)
-              .join(" • ")
+            accuracy && accuracy > 1000
+              ? `Switched to ${detectedDistrict.name} district (low GPS accuracy ~${Math.round(accuracy)} m).`
+              : `Detected ${detectedDistrict.name} district — hazard overlay updated.`
           );
-          return;
-        }
-
-        if (!detectedDistrict) {
-          setGeoStatus(
-            [
-              `Location acquired (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) — district not detected.`,
-              debugNote,
-            ]
-              .filter(Boolean)
-              .join(" • ")
-          );
-          return;
-        }
-
-        if (debugNote) {
-          setGeoStatus(debugNote);
           return;
         }
 
