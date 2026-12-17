@@ -219,14 +219,15 @@ export function MapViewer({
           const response = await geocoder.geocode({ location: { lat, lng } });
           const results = response.results || [];
           if (results.length > 0) {
-            const isInKerala = results.some((r) =>
-              r.address_components?.some(
-                (c) =>
-                  c.types.includes("administrative_area_level_1") &&
-                  c.long_name.toLowerCase() === "kerala"
+            const admin1Components = results.flatMap((r) =>
+              (r.address_components || []).filter((c) =>
+                c.types.includes("administrative_area_level_1")
               )
             );
-            if (!isInKerala) {
+            if (
+              admin1Components.length > 0 &&
+              !admin1Components.some((c) => c.long_name.toLowerCase() === "kerala")
+            ) {
               return null;
             }
 
@@ -244,6 +245,14 @@ export function MapViewer({
                     matchKeralaDistrictByName(comp.short_name, initialDistricts);
                   if (matched) return matched;
                 }
+              }
+            }
+
+            for (const res of results) {
+              if (!res.formatted_address) continue;
+              for (const part of res.formatted_address.split(",")) {
+                const matched = matchKeralaDistrictByName(part, initialDistricts);
+                if (matched) return matched;
               }
             }
           }
@@ -341,7 +350,7 @@ export function MapViewer({
   }
 
   return (
-    <APIProvider apiKey={googleMapsApiKey}>
+    <APIProvider apiKey={googleMapsApiKey} libraries={["places", "geocoding"]}>
       <div className="flex flex-col overflow-hidden rounded-2xl border border-[#4f74e3]/35 bg-[#070e22]/90 text-white shadow-[0_24px_80px_rgba(23,49,122,0.45)] lg:h-[calc(100dvh-7.75rem)] lg:min-h-[540px]">
         {/* Atmospheric Telemetry Control Strip */}
         <div className="relative z-30 flex flex-col gap-2.5 border-b border-white/10 bg-[#081230]/95 px-3 py-2.5 backdrop-blur-xl sm:px-4 lg:flex-row lg:items-center lg:gap-3">

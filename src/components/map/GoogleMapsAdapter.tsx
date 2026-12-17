@@ -486,13 +486,12 @@ function GoogleMapInner({
       title: "Your Current Location",
       zIndex: 1000,
       icon: {
-        path: MAP_PIN_SVG_PATH,
-        scale: 1.55,
-        anchor: new google.maps.Point(12, 22),
-        fillColor: "#0284c7",
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: "#1a73e8",
         fillOpacity: 1,
         strokeColor: "#ffffff",
-        strokeWeight: 1.8,
+        strokeWeight: 3,
       },
     });
     userMarkerRef.current = marker;
