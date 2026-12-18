@@ -101,7 +101,7 @@ function getCache(): Map<string, Promise<CachedDistrictTileEntry>> {
 }
 
 export function shouldUseTiledRendering(slug: string, geojsonByteLength: number): boolean {
-  return slug === "idukki" || geojsonByteLength > 4 * 1024 * 1024;
+  return slug === "idukki" || geojsonByteLength > 1 * 1024 * 1024;
 }
 
 function computeRingBbox(ring: Position[]): [number, number, number, number] {
