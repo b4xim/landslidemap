@@ -2,7 +2,7 @@
 
 import React, { useEffect, useImperativeHandle, useRef } from "react";
 import { Map as GoogleMap, useMap } from "@vis.gl/react-google-maps";
-import { resolveFeatureClassification } from "@/services/hazard-style";
+import { remapHazardColor, resolveFeatureClassification } from "@/services/hazard-style";
 import type {
   BaseMapType,
   LoadedDistrictDataset,
@@ -274,10 +274,11 @@ function GoogleMapInner({
         const kmlWeight = typeof props._kml_stroke_weight === "number" ? props._kml_stroke_weight : null;
 
         if (kmlFill) {
+          const mappedFill = remapHazardColor(kmlFill);
           return {
-            fillColor: kmlFill,
+            fillColor: mappedFill,
             fillOpacity: kmlOpacity ?? 0.55,
-            strokeColor: kmlStroke ?? kmlFill,
+            strokeColor: kmlStroke ? remapHazardColor(kmlStroke) : mappedFill,
             strokeWeight: kmlWeight !== null ? kmlWeight : 0.75,
             clickable: true,
           };

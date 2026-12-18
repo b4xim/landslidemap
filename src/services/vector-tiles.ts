@@ -2,7 +2,11 @@ import geojsonvt from "geojson-vt";
 import sharp from "sharp";
 import type * as GeoJSON from "geojson";
 import type { GeoJsonFeatureCollection, LinearRing, Position } from "@/services/kml-processor";
-import { resolveFeatureClassification, type HazardClassificationRule } from "@/services/hazard-style";
+import {
+  remapHazardColor,
+  resolveFeatureClassification,
+  type HazardClassificationRule,
+} from "@/services/hazard-style";
 import { readPrivateFile } from "@/services/storage";
 
 export interface LegendSummaryItem {
@@ -141,9 +145,10 @@ export function extractLegendItems(
 ): LegendSummaryItem[] {
   const kmlLegendMap = new Map<string, LegendSummaryItem>();
   for (const f of geojson.features) {
-    const color =
+    const rawColor =
       typeof f.properties._kml_fill_color === "string" ? f.properties._kml_fill_color : null;
-    if (!color) continue;
+    if (!rawColor) continue;
+    const color = remapHazardColor(rawColor);
     const label = String(f.properties.Susceptibi || f.properties.name || "Zone");
     if (!kmlLegendMap.has(label)) {
       kmlLegendMap.set(label, {
@@ -279,12 +284,14 @@ export function getStyledTileFeatures(
     const kmlWeight = typeof props._kml_stroke_weight === "number" ? props._kml_stroke_weight : null;
 
     if (kmlFill) {
+      const mappedFill = remapHazardColor(kmlFill);
+      const mappedStroke = kmlStroke ? remapHazardColor(kmlStroke) : mappedFill;
       result.push({
         t: f.type,
         g: f.geometry,
-        fc: kmlFill,
+        fc: mappedFill,
         fo: kmlOpacity ?? 0.55,
-        sc: kmlStroke ?? kmlFill,
+        sc: mappedStroke,
         sw: kmlWeight !== null ? kmlWeight : 0.75,
       });
     } else {

@@ -82,3 +82,20 @@ export function resolveFeatureClassification(
 
   return defaultRule;
 }
+
+const GSI_COLOR_REMAP: Record<string, string> = {
+  "#40b050": "#ffff00", // Low: Green -> Yellow
+  "#ffcf00": "#ffaa00", // Moderate: Yellow -> Orange
+  "#dc3030": "#dc3030", // High: Red -> Red
+};
+
+/**
+ * Remaps legacy GSI susceptibility colors:
+ * green (#40b050) -> yellow (#ffff00),
+ * yellow (#ffcf00) -> orange (#ffaa00),
+ * red (#dc3030) -> red (#dc3030).
+ */
+export function remapHazardColor(hex: string): string {
+  const key = hex.trim().toLowerCase();
+  return GSI_COLOR_REMAP[key] ?? hex;
+}

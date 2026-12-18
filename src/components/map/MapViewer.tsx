@@ -30,6 +30,7 @@ import {
   matchKeralaDistrictByName,
 } from "@/lib/coordinates";
 import { convertKmlToGeoJson } from "@/services/kml-processor";
+import { remapHazardColor } from "@/services/hazard-style";
 import { GoogleMapsAdapter } from "./GoogleMapsAdapter";
 import { UnifiedSearchBar } from "./UnifiedSearchBar";
 import type {
@@ -1052,7 +1053,7 @@ export function MapViewer({
                       style={{
                         backgroundColor:
                           typeof selectedPolygon.properties._kml_fill_color === "string"
-                            ? selectedPolygon.properties._kml_fill_color
+                            ? remapHazardColor(selectedPolygon.properties._kml_fill_color)
                             : selectedPolygon.classification?.fillColor || "#64748b",
                       }}
                     />
@@ -1135,8 +1136,9 @@ export function MapViewer({
                   }
                   const kmlLegendMap = new Map<string, { label: string; color: string; opacity: number }>();
                   for (const f of dataset?.geojson.features || []) {
-                    const color = typeof f.properties._kml_fill_color === "string" ? f.properties._kml_fill_color : null;
-                    if (!color) continue;
+                    const rawColor = typeof f.properties._kml_fill_color === "string" ? f.properties._kml_fill_color : null;
+                    if (!rawColor) continue;
+                    const color = remapHazardColor(rawColor);
                     const label = String(f.properties.Susceptibi || f.properties.name || "Zone");
                     if (!kmlLegendMap.has(label)) {
                       kmlLegendMap.set(label, {
