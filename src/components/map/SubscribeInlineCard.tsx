@@ -47,7 +47,7 @@ export function SubscribeInlineCard() {
         key: payload.razorpayKeyId,
         subscription_id: payload.razorpaySubscriptionId,
         name: "Landslide Map",
-        description: `${payload.planName} — ₹1,999/month`,
+        description: `${payload.planName} — ₹899/month`,
         prefill: payload.prefill,
         theme: { color: "#0b1739" },
         handler: async (response: {
@@ -96,7 +96,7 @@ export function SubscribeInlineCard() {
           <div className="flex items-baseline justify-between border-b border-[#e2e7f5] pb-4">
             <span className="text-sm font-semibold text-[#090d1a]">Landslide Map Premium</span>
             <span className="text-3xl font-semibold tracking-[-0.04em] tabular-nums text-[#090d1a]">
-              ₹1,999 <span className="text-xs font-medium tracking-normal text-[#64748b]">/ month</span>
+              ₹899 <span className="text-xs font-medium tracking-normal text-[#64748b]">/ month</span>
             </span>
           </div>
 
@@ -117,7 +117,7 @@ export function SubscribeInlineCard() {
 
           <div className="mt-7 flex flex-wrap gap-3">
             <Button variant="primary" size="lg" onClick={handleSubscribe} disabled={busy}>
-              {busy ? "Preparing Checkout..." : "Subscribe — ₹1,999/month"}
+              {busy ? "Preparing Checkout..." : "Subscribe — ₹899/month"}
             </Button>
           </div>
         </div>

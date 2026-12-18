@@ -89,7 +89,7 @@ export default async function CoveragePage() {
               All 14 districts in one subscription
             </h2>
             <p className="mt-1 text-sm text-[#475569]">
-              Subscribe once at ₹1,999/month for unified GIS access across Kerala.
+              Subscribe once at ₹899/month for unified GIS access across Kerala.
             </p>
           </div>
           <Link

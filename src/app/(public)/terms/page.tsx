@@ -14,7 +14,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-base font-semibold text-[#141c24]">1. Subscription &amp; Access</h2>
           <p className="mt-2">
-            Landslide Map Premium is offered at ₹1,999 per month (INR) on a recurring monthly basis with no free trial. Access to protected GIS datasets and interactive hazard overlays requires an active, verified subscription or authorized administrative grant.
+            Landslide Map Premium is offered at ₹899 per month (INR) on a recurring monthly basis with no free trial. Access to protected GIS datasets and interactive hazard overlays requires an active, verified subscription or authorized administrative grant.
           </p>
         </section>
 

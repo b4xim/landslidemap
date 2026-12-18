@@ -83,8 +83,8 @@ export async function GET() {
 
     const activeSubscribers = activeRazorpaySubs + activeManualGrants;
     const inactiveUsers = Math.max(0, totalUsers - activeSubscribers);
-    // MRR strictly from active recurring Razorpay subscriptions at ₹1,999
-    const monthlyRecurringRevenueInr = activeRazorpaySubs * 1999;
+    // MRR strictly from active recurring Razorpay subscriptions at ₹899
+    const monthlyRecurringRevenueInr = activeRazorpaySubs * 899;
 
     // Group last 6 months or daily series cleanly
     const dayMap = new Map<string, { date: string; revenueInr: number; registrations: number; activations: number; cancellations: number }>();

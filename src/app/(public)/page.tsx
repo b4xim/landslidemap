@@ -60,7 +60,7 @@ export default async function HomePage() {
       id: "f1",
       question: "What does a Landslide Map Premium subscription include?",
       answer:
-        "One monthly subscription at ₹1,999/month unlocks the interactive GIS map viewer across Kerala's districts, place and coordinate search, satellite terrain view, and dataset updates.",
+        "One monthly subscription at ₹899/month unlocks the interactive GIS map viewer across Kerala's districts, place and coordinate search, satellite terrain view, and dataset updates.",
     },
     {
       id: "f2",
@@ -134,7 +134,7 @@ export default async function HomePage() {
                       href={isLoggedIn ? "/account" : "/pricing"}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/20 sm:w-auto"
                     >
-                      Subscribe — ₹1,999/mo
+                      Subscribe — ₹899/mo
                     </Link>
                   </>
                 )}
@@ -207,7 +207,7 @@ export default async function HomePage() {
               Landslide Map
             </p>
             <p className="font-mono-gis text-xs uppercase tracking-[0.18em] text-white/55">
-              14 Districts • Interactive GIS • INR ₹1,999/mo
+              14 Districts • Interactive GIS • INR ₹899/mo
             </p>
           </div>
         </div>
@@ -251,7 +251,7 @@ export default async function HomePage() {
 
               <div className="bg-orbit-card-wash col-span-2 flex items-center justify-between rounded-2xl border border-[#cfd8f3] p-5 shadow-xs sm:col-span-1 sm:min-h-[255px] sm:flex-col sm:items-start sm:justify-between sm:p-6">
                 <p className="text-3xl font-semibold tracking-[-0.04em] tabular-nums text-[#090d1a] sm:text-4xl">
-                  ₹1,999
+                  ₹899
                 </p>
                 <div className="text-right sm:text-left">
                   <p className="text-xs font-semibold text-[#090d1a]">Monthly All-Access</p>
@@ -527,7 +527,7 @@ export default async function HomePage() {
                     </div>
                     <div className="mt-6 sm:mt-8">
                       <p className="text-4xl font-semibold tracking-[-0.04em] tabular-nums">
-                        ₹1,999
+                        ₹899
                       </p>
                       <p className="mt-1.5 text-xs font-medium tracking-wide text-white/70">
                         per month • INR

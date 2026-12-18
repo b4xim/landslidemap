@@ -325,6 +325,8 @@ export async function renderStyledTileWebp(
   }
 
   let paths = "";
+  let groupOpacity = 0.6;
+  let maxOpacity = 0;
   for (let i = 0; i < feats.length; i++) {
     const f = feats[i];
     if (f.t !== 3) continue;
@@ -343,18 +345,27 @@ export async function renderStyledTileWebp(
     }
     if (!d) continue;
 
+    if (f.fo > maxOpacity) {
+      maxOpacity = f.fo;
+    }
     const strokeAttrs =
       f.sw > 0
-        ? ` stroke="${f.sc}" stroke-width="${Math.max(4, f.sw * 8)}" stroke-opacity="${Math.min(1, f.fo + 0.25)}"`
+        ? ` stroke="${f.sc}" stroke-width="${Math.max(4, f.sw * 8)}"`
         : ` shape-rendering="crispEdges"`;
-    paths += `<path d="${d}" fill="${f.fc}" fill-opacity="${f.fo}" fill-rule="evenodd"${strokeAttrs}/>`;
+    // Draw opaque inside a single <g opacity="..."> so adjacent/overlapping polygons
+    // never alpha-blend into muddy seams.
+    paths += `<path d="${d}" fill="${f.fc}" fill-rule="evenodd"${strokeAttrs}/>`;
   }
 
   if (!paths) {
     return getTransparentPixelWebp();
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 4096 4096">${paths}</svg>`;
+  if (maxOpacity > 0 && maxOpacity <= 1) {
+    groupOpacity = maxOpacity;
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 4096 4096"><g opacity="${groupOpacity}">${paths}</g></svg>`;
   const webpBuf = await sharp(Buffer.from(svg), { limitInputPixels: false })
     .webp({ quality: 82 })
     .toBuffer();

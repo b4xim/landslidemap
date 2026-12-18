@@ -68,7 +68,7 @@ async function main() {
       name: "Landslide Map Premium",
       description:
         "Full access to all published Kerala district landslide hazard maps, interactive GIS viewer, location & coordinate search, and dataset updates.",
-      pricePaise: 199900,
+      pricePaise: 89900,
       currency: "INR",
       billingCycle: "MONTHLY",
       razorpayPlanId: process.env.RAZORPAY_PLAN_ID || null,
@@ -79,7 +79,7 @@ async function main() {
       name: "Landslide Map Premium",
       description:
         "Full access to all published Kerala district landslide hazard maps, interactive GIS viewer, location & coordinate search, and dataset updates.",
-      pricePaise: 199900,
+      pricePaise: 89900,
       currency: "INR",
       billingCycle: "MONTHLY",
       razorpayPlanId: process.env.RAZORPAY_PLAN_ID || null,

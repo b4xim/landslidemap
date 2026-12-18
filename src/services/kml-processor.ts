@@ -53,7 +53,7 @@ export interface KmlStyleInfo {
   strokeWeight: number;
 }
 
-const MAX_VERTEX_THRESHOLD_FOR_SIMPLIFY = 120000;
+const MAX_VERTEX_THRESHOLD_FOR_SIMPLIFY = 500000;
 const SIMPLIFY_TOLERANCE_DEGREES = 0.00004; // ~4.4m precision
 
 /**

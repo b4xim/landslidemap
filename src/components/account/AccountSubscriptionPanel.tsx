@@ -94,7 +94,7 @@ export function AccountSubscriptionPanel() {
         key: payload.razorpayKeyId,
         subscription_id: payload.razorpaySubscriptionId,
         name: "Landslide Map",
-        description: `${payload.planName} — ₹1,999/month`,
+        description: `${payload.planName} — ₹899/month`,
         prefill: payload.prefill,
         theme: { color: "#25439a" },
         handler: async (response: {
@@ -200,7 +200,7 @@ export function AccountSubscriptionPanel() {
                     {data.access.statusLabel}
                   </Badge>
                   <span className="font-mono-gis text-xs text-[#475569]">
-                    ₹1,999 / month (INR) · All 14 Kerala Districts
+                    ₹899 / month (INR) · All 14 Kerala Districts
                   </span>
                 </div>
                 {data.access.expiresAt && (
@@ -221,7 +221,7 @@ export function AccountSubscriptionPanel() {
                     disabled={busy}
                     className="rounded-full bg-[#25439a] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1b347a] disabled:opacity-60"
                   >
-                    {busy ? "Preparing Checkout..." : "Subscribe — ₹1,999/month"}
+                    {busy ? "Preparing Checkout..." : "Subscribe — ₹899/month"}
                   </button>
                 )}
 

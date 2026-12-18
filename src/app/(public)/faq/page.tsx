@@ -8,7 +8,7 @@ const BASE_FAQS = [
     id: "base-1",
     question: "How much does Landslide Map cost?",
     answer:
-      "Landslide Map Premium costs ₹1,999 per month (INR), billed monthly as a recurring subscription through Razorpay.",
+      "Landslide Map Premium costs ₹899 per month (INR), billed monthly as a recurring subscription through Razorpay.",
   },
   {
     id: "base-2",

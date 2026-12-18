@@ -49,7 +49,7 @@ export async function createRazorpaySubscriptionForUser(userId: string) {
     throw new Error("Subscription plan not found");
   }
 
-  const razorpayPlanId = plan.razorpayPlanId || env.RAZORPAY_PLAN_ID;
+  const razorpayPlanId = env.RAZORPAY_PLAN_ID || plan.razorpayPlanId;
   if (!razorpayPlanId) {
     throw new Error("RAZORPAY_PLAN_ID is not configured");
   }
@@ -396,7 +396,7 @@ export async function processRazorpayWebhook(params: {
               razorpayPaymentId,
               razorpayOrderId: payEntity.order_id ? String(payEntity.order_id) : null,
               razorpayInvoiceId: payEntity.invoice_id ? String(payEntity.invoice_id) : null,
-              amountPaise: Number(payEntity.amount) || 199900,
+              amountPaise: Number(payEntity.amount) || 89900,
               currency: String(payEntity.currency || "INR"),
               gateway: "RAZORPAY",
               method: payEntity.method ? String(payEntity.method) : null,
@@ -434,7 +434,7 @@ export async function processRazorpayWebhook(params: {
               razorpayPaymentId,
               razorpayOrderId: payEntity.order_id ? String(payEntity.order_id) : null,
               razorpayInvoiceId: payEntity.invoice_id ? String(payEntity.invoice_id) : null,
-              amountPaise: Number(payEntity.amount) || 199900,
+              amountPaise: Number(payEntity.amount) || 89900,
               currency: String(payEntity.currency || "INR"),
               gateway: "RAZORPAY",
               method: payEntity.method ? String(payEntity.method) : null,

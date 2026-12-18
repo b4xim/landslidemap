@@ -60,7 +60,7 @@ export default async function PricingPage() {
                   <h2 className="mt-1 text-2xl font-medium">Landslide Map Premium</h2>
                 </div>
                 <div className="text-left sm:text-right">
-                  <div className="text-4xl font-semibold tracking-[-0.04em] tabular-nums">₹1,999</div>
+                  <div className="text-4xl font-semibold tracking-[-0.04em] tabular-nums">₹899</div>
                   <div className="mt-1 text-xs font-medium text-white/70">per month (INR) • Recurring</div>
                 </div>
               </div>

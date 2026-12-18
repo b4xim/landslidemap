@@ -29,7 +29,7 @@ export function ExploreMapsClient({
             <div>
               <p className="font-semibold">Subscription Required to Open Protected Maps</p>
               <p className="text-xs">
-                Landslide Map Premium (₹1,999/month) unlocks all Kerala district hazard maps.
+                Landslide Map Premium (₹899/month) unlocks all Kerala district hazard maps.
               </p>
             </div>
           </div>

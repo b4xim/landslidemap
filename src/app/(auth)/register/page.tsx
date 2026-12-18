@@ -73,7 +73,7 @@ export default function RegisterPage() {
       </p>
       <h1 className="mt-1 text-2xl font-medium tracking-tight text-[#090d1a]">Create your account</h1>
       <p className="mt-1.5 text-xs text-[#475569]">
-        Plan: Landslide Map Premium — ₹1,999/month (all 14 districts).
+        Plan: Landslide Map Premium — ₹899/month (all 14 districts).
       </p>
 
       {error && (

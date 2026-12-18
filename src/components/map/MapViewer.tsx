@@ -64,9 +64,9 @@ export function MapViewer({
 
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialDistrictSlug ||
-      initialDistricts.find((d) => d.isPublished)?.slug ||
-      initialDistricts[0]?.slug ||
-      ""
+    initialDistricts.find((d) => d.isPublished)?.slug ||
+    initialDistricts[0]?.slug ||
+    ""
   );
   const [dataset, setDataset] = useState<LoadedDistrictDataset | null>(null);
   const [loadingDataset, setLoadingDataset] = useState(false);
@@ -415,11 +415,10 @@ export function MapViewer({
               type="button"
               onClick={() => userKmlInputRef.current?.click()}
               title="Overlay your own .kml file (max 10 MB, browser-only)"
-              className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold backdrop-blur-md transition-colors lg:hidden ${
-                userKmlOverlay
+              className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold backdrop-blur-md transition-colors lg:hidden ${userKmlOverlay
                   ? "border-sky-400/50 bg-sky-500/20 text-sky-100"
                   : "border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]"
-              }`}
+                }`}
             >
               <Upload className="h-4 w-4 text-[#93c5fd]" />
               <span>Upload</span>
@@ -456,22 +455,20 @@ export function MapViewer({
                 <button
                   type="button"
                   onClick={() => setMapType("roadmap")}
-                  className={`h-full rounded-lg px-3 text-xs font-semibold transition-all ${
-                    mapType === "roadmap"
+                  className={`h-full rounded-lg px-3 text-xs font-semibold transition-all ${mapType === "roadmap"
                       ? "bg-white text-[#060b19] shadow-sm"
                       : "text-white/70 hover:text-white"
-                  }`}
+                    }`}
                 >
                   Map
                 </button>
                 <button
                   type="button"
                   onClick={() => setMapType("satellite")}
-                  className={`inline-flex h-full items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all ${
-                    mapType === "satellite"
+                  className={`inline-flex h-full items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all ${mapType === "satellite"
                       ? "bg-white text-[#060b19] shadow-sm"
                       : "text-white/70 hover:text-white"
-                  }`}
+                    }`}
                 >
                   <Satellite className="h-3.5 w-3.5" />
                   <span>Satellite</span>
@@ -490,11 +487,10 @@ export function MapViewer({
                 type="button"
                 onClick={() => userKmlInputRef.current?.click()}
                 title="Overlay your own .kml file (max 10 MB, browser-only)"
-                className={`hidden h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium backdrop-blur-md transition-colors lg:inline-flex ${
-                  userKmlOverlay
+                className={`hidden h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium backdrop-blur-md transition-colors lg:inline-flex ${userKmlOverlay
                     ? "border-sky-400/50 bg-sky-500/20 text-sky-100"
                     : "border-white/15 bg-white/[0.06] text-white hover:border-[#60a5fa]/50 hover:bg-white/[0.12]"
-                }`}
+                  }`}
               >
                 <Upload className="h-4 w-4 text-[#93c5fd]" />
                 <span className="hidden xl:inline">Upload KML</span>
@@ -504,11 +500,10 @@ export function MapViewer({
                 type="button"
                 onClick={() => setMeasureActive((m) => !m)}
                 title="Measure distance and area on the map"
-                className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold backdrop-blur-md transition-all ${
-                  measureActive
+                className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold backdrop-blur-md transition-all ${measureActive
                     ? "border-sky-400/60 bg-sky-500/25 text-sky-100 shadow-[0_0_20px_rgba(56,189,248,0.22)]"
                     : "border-white/15 bg-white/[0.06] text-white hover:border-[#60a5fa]/50 hover:bg-white/[0.12]"
-                }`}
+                  }`}
               >
                 <Ruler className="h-4 w-4 text-[#93c5fd]" />
                 <span className="hidden xl:inline">Measure</span>
@@ -517,11 +512,10 @@ export function MapViewer({
               <button
                 type="button"
                 onClick={() => setOverlayVisible((v) => !v)}
-                className={`hidden h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold backdrop-blur-md transition-all md:inline-flex ${
-                  overlayVisible
+                className={`hidden h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold backdrop-blur-md transition-all md:inline-flex ${overlayVisible
                     ? "border-[#60a5fa]/50 bg-[#1b3688]/65 text-white shadow-[0_0_20px_rgba(37,99,235,0.22)]"
                     : "border-white/15 bg-white/[0.05] text-white/65 hover:text-white"
-                }`}
+                  }`}
                 title="Toggle hazard overlay"
               >
                 {overlayVisible ? <Eye className="h-4 w-4 text-[#93c5fd]" /> : <EyeOff className="h-4 w-4" />}
@@ -610,22 +604,20 @@ export function MapViewer({
                     <button
                       type="button"
                       onClick={() => setMeasureMode("distance")}
-                      className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
-                        measureMode === "distance"
+                      className={`rounded-md px-2 py-0.5 font-medium transition-colors ${measureMode === "distance"
                           ? "bg-sky-500/30 text-sky-100"
                           : "text-white/65 hover:text-white"
-                      }`}
+                        }`}
                     >
                       Distance
                     </button>
                     <button
                       type="button"
                       onClick={() => setMeasureMode("circle")}
-                      className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
-                        measureMode === "circle"
+                      className={`rounded-md px-2 py-0.5 font-medium transition-colors ${measureMode === "circle"
                           ? "bg-sky-500/30 text-sky-100"
                           : "text-white/65 hover:text-white"
-                      }`}
+                        }`}
                     >
                       Circle
                     </button>
@@ -733,18 +725,16 @@ export function MapViewer({
                             <button
                               type="button"
                               onClick={() => setCircleUnit("m")}
-                              className={`rounded px-1.5 py-0.5 font-medium ${
-                                circleUnit === "m" ? "bg-white text-[#060b19]" : "text-white/70"
-                              }`}
+                              className={`rounded px-1.5 py-0.5 font-medium ${circleUnit === "m" ? "bg-white text-[#060b19]" : "text-white/70"
+                                }`}
                             >
                               m
                             </button>
                             <button
                               type="button"
                               onClick={() => setCircleUnit("km")}
-                              className={`rounded px-1.5 py-0.5 font-medium ${
-                                circleUnit === "km" ? "bg-white text-[#060b19]" : "text-white/70"
-                              }`}
+                              className={`rounded px-1.5 py-0.5 font-medium ${circleUnit === "km" ? "bg-white text-[#060b19]" : "text-white/70"
+                                }`}
                             >
                               km
                             </button>
@@ -793,11 +783,10 @@ export function MapViewer({
                 <button
                   type="button"
                   onClick={() => setMapType((m) => (m === "roadmap" ? "satellite" : "roadmap"))}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-lg backdrop-blur-xl ${
-                    mapType === "satellite"
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-lg backdrop-blur-xl ${mapType === "satellite"
                       ? "border-white bg-white text-[#060b19]"
                       : "border-white/15 bg-[#070e22]/90 text-white"
-                  }`}
+                    }`}
                 >
                   <Satellite className="h-3.5 w-3.5" />
                   <span>{mapType === "satellite" ? "Satellite" : "Map"}</span>
@@ -805,11 +794,10 @@ export function MapViewer({
                 <button
                   type="button"
                   onClick={() => setOverlayVisible((v) => !v)}
-                  className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold shadow-lg backdrop-blur-xl ${
-                    overlayVisible
+                  className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold shadow-lg backdrop-blur-xl ${overlayVisible
                       ? "border-[#60a5fa]/50 bg-[#1b3688]/85 text-white"
                       : "border-white/15 bg-[#070e22]/90 text-white/70"
-                  }`}
+                    }`}
                   aria-label="Toggle zones"
                 >
                   {overlayVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -912,11 +900,10 @@ export function MapViewer({
 
           {/* Right Cartographic Telemetry & Inspector Panel — Matches Homepage Hero Card */}
           <aside
-            className={`${
-              mobilePanelOpen
+            className={`${mobilePanelOpen
                 ? "fixed inset-x-0 bottom-0 z-50 flex max-h-[78dvh] rounded-t-2xl shadow-2xl"
                 : "hidden"
-            } w-full shrink-0 flex-col overflow-y-auto border-t border-white/15 bg-gradient-to-b from-[#0b1636] via-[#070e22] to-[#050914] text-white lg:static lg:flex lg:w-80 xl:w-[344px] lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l lg:border-white/10 lg:shadow-none`}
+              } w-full shrink-0 flex-col overflow-y-auto border-t border-white/15 bg-gradient-to-b from-[#0b1636] via-[#070e22] to-[#050914] text-white lg:static lg:flex lg:w-80 xl:w-[344px] lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l lg:border-white/10 lg:shadow-none`}
           >
             {/* Mobile Sheet Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#0a1432]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
@@ -1072,9 +1059,9 @@ export function MapViewer({
                     <span className="text-sm font-semibold text-white">
                       {String(
                         selectedPolygon.properties.Susceptibi ||
-                          selectedPolygon.properties.name ||
-                          selectedPolygon.classification?.label ||
-                          "Unclassified"
+                        selectedPolygon.properties.name ||
+                        selectedPolygon.classification?.label ||
+                        "Unclassified"
                       )}
                     </span>
                   </div>
@@ -1265,10 +1252,10 @@ export function MapViewer({
               {(dataset?.legendItems && dataset.legendItems.length > 0
                 ? dataset.legendItems
                 : [
-                    { label: "High", color: "#ef4444" },
-                    { label: "Moderate", color: "#f59e0b" },
-                    { label: "Low", color: "#22c55e" },
-                  ]
+                  { label: "High", color: "#ef4444" },
+                  { label: "Moderate", color: "#f59e0b" },
+                  { label: "Low", color: "#22c55e" },
+                ]
               ).map((item) => (
                 <li
                   key={item.label}
