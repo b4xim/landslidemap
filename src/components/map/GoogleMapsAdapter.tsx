@@ -200,8 +200,8 @@ function GoogleMapInner({
       const bbox = dataset.metadata.bbox;
       const versionId = dataset.metadata.versionId;
       const query = previewVersionId
-        ? `?v=${encodeURIComponent(versionId)}&previewVersionId=${encodeURIComponent(previewVersionId)}`
-        : `?v=${encodeURIComponent(versionId)}`;
+        ? `?v=${encodeURIComponent(versionId)}&s=2&previewVersionId=${encodeURIComponent(previewVersionId)}`
+        : `?v=${encodeURIComponent(versionId)}&s=2`;
 
       const customTileLayer = new google.maps.ImageMapType({
         tileSize: new google.maps.Size(256, 256),
