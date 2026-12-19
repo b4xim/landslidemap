@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -53,6 +54,15 @@ export default function AdminUsersPage() {
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  useEffect(() => {
+    if (!selectedUser) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setSelectedUser(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedUser]);
 
   async function runAction(body: Record<string, unknown>, successMsg: string) {
     setFeedback(null);
@@ -124,7 +134,7 @@ export default function AdminUsersPage() {
             </thead>
             <tbody className="divide-y divide-[#efede7]">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-[#f7f6f2]/60">
+                <tr key={u.id} className="transition-colors hover:bg-[#f5f7fc]">
                   <td className="px-4 py-3">
                     <p className="font-medium text-[#141c24]">{u.fullName}</p>
                     <p className="text-[#66737e]">{u.email}</p>
@@ -166,149 +176,170 @@ export default function AdminUsersPage() {
         )}
       </div>
 
-      {/* User Action Panel */}
+      {/* User Action Popup Modal */}
       {selectedUser && (
-        <div className="rounded-[4px] border border-[#143628] bg-white p-6 space-y-5">
-          <div className="flex items-start justify-between border-b border-[#efede7] pb-4">
-            <div>
-              <h2 className="text-lg font-semibold text-[#141c24]">{selectedUser.fullName}</h2>
-              <p className="text-xs text-[#66737e]">
-                {selectedUser.email} • Role: {selectedUser.roleCode} • Source:{" "}
-                {selectedUser.entitlement.accessSource}
-              </p>
-            </div>
-            <Button size="sm" variant="ghost" onClick={() => setSelectedUser(null)}>
-              Close
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {/* Manual Grant */}
-            <div className="space-y-3 rounded-[4px] border border-[#dad8d0] bg-[#f7f6f2] p-4">
-              <h3 className="text-sm font-semibold text-[#141c24]">
-                Grant / Extend Manual Subscription
-              </h3>
-              <p className="text-xs text-[#66737e]">
-                Recorded separately from Razorpay payments. Does not create fake payment records.
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium uppercase text-[#43505c]">
-                    Duration (Days)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={3650}
-                    value={grantDays}
-                    onChange={(e) => setGrantDays(e.target.value)}
-                    className="mt-1 w-full rounded-[4px] border border-[#b8b5aa] bg-white px-2.5 py-1.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium uppercase text-[#43505c]">
-                    Internal Reason
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Institutional pilot"
-                    value={grantReason}
-                    onChange={(e) => setGrantReason(e.target.value)}
-                    className="mt-1 w-full rounded-[4px] border border-[#b8b5aa] bg-white px-2.5 py-1.5 text-sm"
-                  />
-                </div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Manage ${selectedUser.fullName}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#030712]/70 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedUser(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#e2e7f5] bg-white p-6 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#e2e7f5] pb-4">
+              <div className="min-w-0">
+                <p className="font-mono-gis text-[10px] uppercase tracking-[0.16em] text-[#25439a]">
+                  Manage User
+                </p>
+                <h2 className="mt-1 truncate text-lg font-semibold text-[#090d1a]">
+                  {selectedUser.fullName}
+                </h2>
+                <p className="mt-0.5 text-xs text-[#64748b]">
+                  {selectedUser.email} • Role: {selectedUser.roleCode} • Source:{" "}
+                  {selectedUser.entitlement.accessSource}
+                </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    runAction(
-                      {
-                        action: "grant_manual",
-                        userId: selectedUser.id,
-                        durationDays: Number(grantDays),
-                        reason: grantReason || "Administrative manual grant",
-                      },
-                      `Granted ${grantDays} days manual access to ${selectedUser.email}.`
-                    )
-                  }
-                >
-                  Grant Access
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() =>
-                    runAction(
-                      {
-                        action: "extend_manual",
-                        userId: selectedUser.id,
-                        extraDays: Number(grantDays),
-                        reason: grantReason || "Manual extension",
-                      },
-                      `Extended manual grant for ${selectedUser.email} by ${grantDays} days.`
-                    )
-                  }
-                >
-                  Extend Existing Grant
-                </Button>
-              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setSelectedUser(null)}
+                className="rounded-lg border border-[#e2e7f5] bg-[#f5f7fc] p-1.5 text-[#475569] transition-colors hover:text-[#090d1a]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            {/* Revoke & Account Status */}
-            <div className="space-y-3 rounded-[4px] border border-[#dad8d0] bg-[#f7f6f2] p-4">
-              <h3 className="text-sm font-semibold text-[#141c24]">
-                Revocation &amp; Account Controls
-              </h3>
-              <p className="text-xs text-[#66737e]">
-                All revocations and suspensions are permanently recorded in the audit log.
-              </p>
-              <div className="flex flex-wrap gap-2 pt-2">
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    const reason = window.prompt(
-                      `Confirm revoking subscription access for ${selectedUser.email}. Enter reason:`
-                    );
-                    if (!reason) return;
-                    runAction(
-                      { action: "revoke_access", userId: selectedUser.id, reason },
-                      `Revoked subscription access for ${selectedUser.email}.`
-                    );
-                  }}
-                >
-                  Revoke Subscription Access
-                </Button>
-
-                {selectedUser.status === "ACTIVE" ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Manual Grant */}
+              <div className="space-y-3 rounded-xl border border-[#e2e7f5] bg-[#f5f7fc] p-4">
+                <h3 className="text-sm font-semibold text-[#090d1a]">
+                  Grant / Extend Manual Subscription
+                </h3>
+                <p className="text-xs text-[#64748b]">
+                  Recorded separately from Razorpay payments. Does not create fake payment records.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase text-[#475569]">
+                      Duration (Days)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={3650}
+                      value={grantDays}
+                      onChange={(e) => setGrantDays(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium uppercase text-[#475569]">
+                      Internal Reason
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Institutional pilot"
+                      value={grantReason}
+                      onChange={(e) => setGrantReason(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      if (!confirm(`Suspend account ${selectedUser.email}?`)) return;
-                      runAction(
-                        { action: "set_status", userId: selectedUser.id, status: "SUSPENDED" },
-                        `Suspended ${selectedUser.email}.`
-                      );
-                    }}
-                  >
-                    Suspend Account
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
                     onClick={() =>
                       runAction(
-                        { action: "set_status", userId: selectedUser.id, status: "ACTIVE" },
-                        `Reactivated ${selectedUser.email}.`
+                        {
+                          action: "grant_manual",
+                          userId: selectedUser.id,
+                          durationDays: Number(grantDays),
+                          reason: grantReason || "Administrative manual grant",
+                        },
+                        `Granted ${grantDays} days manual access to ${selectedUser.email}.`
                       )
                     }
                   >
-                    Reactivate Account
+                    Grant Access
                   </Button>
-                )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      runAction(
+                        {
+                          action: "extend_manual",
+                          userId: selectedUser.id,
+                          extraDays: Number(grantDays),
+                          reason: grantReason || "Manual extension",
+                        },
+                        `Extended manual grant for ${selectedUser.email} by ${grantDays} days.`
+                      )
+                    }
+                  >
+                    Extend Existing Grant
+                  </Button>
+                </div>
+              </div>
+
+              {/* Revoke & Account Status */}
+              <div className="space-y-3 rounded-xl border border-[#e2e7f5] bg-[#f5f7fc] p-4">
+                <h3 className="text-sm font-semibold text-[#090d1a]">
+                  Revocation &amp; Account Controls
+                </h3>
+                <p className="text-xs text-[#64748b]">
+                  All revocations and suspensions are permanently recorded in the audit log.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => {
+                      const reason = window.prompt(
+                        `Confirm revoking subscription access for ${selectedUser.email}. Enter reason:`
+                      );
+                      if (!reason) return;
+                      runAction(
+                        { action: "revoke_access", userId: selectedUser.id, reason },
+                        `Revoked subscription access for ${selectedUser.email}.`
+                      );
+                    }}
+                  >
+                    Revoke Subscription Access
+                  </Button>
+
+                  {selectedUser.status === "ACTIVE" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        if (!confirm(`Suspend account ${selectedUser.email}?`)) return;
+                        runAction(
+                          { action: "set_status", userId: selectedUser.id, status: "SUSPENDED" },
+                          `Suspended ${selectedUser.email}.`
+                        );
+                      }}
+                    >
+                      Suspend Account
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        runAction(
+                          { action: "set_status", userId: selectedUser.id, status: "ACTIVE" },
+                          `Reactivated ${selectedUser.email}.`
+                        )
+                      }
+                    >
+                      Reactivate Account
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

@@ -158,6 +158,14 @@
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
+.admin-dark main tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.admin-dark main tbody tr:hover {
+  background-color: rgba(96, 165, 250, 0.14) !important;
+}
+
 .admin-dark main .text-\[\#090d1a\],
 .admin-dark main .text-\[\#141c24\] {
   color: #f8fafc !important;
