@@ -1254,9 +1254,9 @@ export function MapViewer({
               {(dataset?.legendItems && dataset.legendItems.length > 0
                 ? dataset.legendItems
                 : [
-                  { label: "High", color: "#ef4444" },
-                  { label: "Moderate", color: "#f59e0b" },
-                  { label: "Low", color: "#22c55e" },
+                  { label: "High", color: "#dc3030" },
+                  { label: "Moderate", color: "#ffaa00" },
+                  { label: "Low", color: "#ffff00" },
                 ]
               ).map((item) => (
                 <li

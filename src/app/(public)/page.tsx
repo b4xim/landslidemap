@@ -184,10 +184,10 @@ export default async function HomePage() {
                           <span className="h-2 w-2 shrink-0 rounded-full bg-[#dc3030]" /> High
                         </span>
                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-white/90">
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#ffcf00]" /> Moderate
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#ffaa00]" /> Moderate
                         </span>
                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-white/90">
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#40b050]" /> Low
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#ffff00]" /> Low
                         </span>
                       </div>
                     </div>
